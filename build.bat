@@ -18,7 +18,16 @@ set "WIREPROXY_VERSION=v1.1.3"
 if not exist "%WIREPROXY_SRC%\go.mod" (
   echo.
   echo [1/3] Initialising the wireproxy submodule...
-  git -C "%ROOT%" submodule update --init --recursive third_party\wireproxy
+  git -C "%ROOT%." submodule update --init --recursive third_party\wireproxy
+  if errorlevel 1 (
+    echo.
+    echo [ERROR] Could not initialise the wireproxy submodule.
+    echo Run this from the repository root:
+    echo   git submodule update --init --recursive
+    echo.
+    if /i not "%~1"=="/nopause" pause
+    exit /b 1
+  )
 )
 
 if exist "%WIREPROXY_OUT%" (
