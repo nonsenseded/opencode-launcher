@@ -666,9 +666,9 @@ Do **not** break any of these:
 9. **No tracked binaries, keys, or copied wireproxy source:**
    `third_party\wireproxy` stays a git submodule pinned to upstream;
    `bin\wireproxy\wireproxy.exe` stays untracked and built locally by `build.bat`.
-10. **Repository visibility:** The maintainer decides visibility. As of this
-    revision the GitLab project is private and is being prepared to go public;
-    never change visibility without an explicit instruction.
+10. **Repository visibility:** The maintainer decides visibility. Both GitLab
+    and GitHub are **public** as of the maintainer's explicit instruction; never
+    change visibility without a new explicit instruction.
 11. **Legal and attribution lines stay intact:** MIT in `LICENSE`, credit to
     **0xharmony** for the handed-over source, "not affiliated with OpenCode",
     "no OpenCode code here", and "only third-party repo is wireproxy" must remain
@@ -718,8 +718,8 @@ Keep `README.md`'s link table in sync when pages are added or renamed.
 `origin` fetches from GitLab and has two push URLs: GitLab and GitHub. Always
 use `git push origin <ref>` so both repositories stay in sync. The separate
 `github` remote exists only for one-off maintenance (for example deleting an old
-tag). Both repositories are private unless the maintainer explicitly says
-otherwise.
+tag). Both repositories are **public** per the maintainer's explicit
+instruction; do not change visibility without a new explicit instruction.
 
 ### Release Checklist
 

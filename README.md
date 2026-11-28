@@ -13,6 +13,15 @@ shown in a themed panel and written to `log\latest.log`.
 > `--self-test`. Treat it as a power-user tool: read the source, keep backups of
 > your WireGuard configs, and use it at your own risk.
 
+## Mirrors
+
+This project is mirrored on **both** platforms, so if one is down you can still
+get the source and releases from the other. Both receive the same commits at the
+same time:
+
+- **GitLab (primary):** <https://gitlab.com/boredcommunity/opencode-launcher>
+- **GitHub (mirror):** <https://github.com/nonsenseded/opencode-launcher>
+
 ## TL;DR
 
 * **App:** Portable single-exe Windows x64 Win32 C++17 dark-UI launcher (no installer, no kernel driver) for the official **OpenCode Desktop** and **OpenCode CLI** (auto-installs via `winget`/`npm` if missing).
@@ -121,6 +130,9 @@ is [wireproxy](https://github.com/windtf/wireproxy).
 
 [MIT](LICENSE) — free to use, modify and fork. Third-party components keep their
 own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+**Contact:** **nekoiiraa@gmail.com** — I'm always happy to receive email from
+anyone about bugs, ideas, forks or anything else.
 
 Contributors (including AI agents): see [AGENTS.md](AGENTS.md) for the code map,
 build commands and invariants. Before making the project public, see
