@@ -556,11 +556,14 @@ static void CheckDesktopAppState()
     if (ended && g_cliMode.load()) {
         // The CLI has no embedded browser and never restarts itself; once the
         // terminal command exits, the run is over.
+        const DWORD appPid = g_appPid;
         DWORD code = 0;
         GetExitCodeProcess(g_appProcess, &code);
         CloseHandle(g_appProcess);
         g_appProcess = nullptr;
 
+        if (appPid)
+            KillProcessTree(appPid, true, L"OpenCode CLI");
         if (g_appJob) {
             CloseHandle(g_appJob);
             g_appJob = nullptr;
@@ -572,7 +575,7 @@ static void CheckDesktopAppState()
         }
         g_appRunning.store(false);
         StopPacServer();
-        RestartOpenCodeServiceAsync();
+        StopOpenCodeBackgroundService();
 
         std::wstring line = L"[OpenCode CLI exited";
         if (code)
@@ -608,11 +611,14 @@ static void CheckDesktopAppState()
         return;
     g_appRestartDeadline = 0;
 
+    const DWORD appPid = g_appPid;
     DWORD code = 0;
     GetExitCodeProcess(g_appProcess, &code);
     CloseHandle(g_appProcess);
     g_appProcess = nullptr;
 
+    if (appPid)
+        KillProcessTree(appPid, true, L"OpenCode Desktop");
     if (g_appJob) {
         CloseHandle(g_appJob);
         g_appJob = nullptr;
@@ -627,7 +633,7 @@ static void CheckDesktopAppState()
     g_appRunning.store(false);
 
     StopPacServer();
-    RestartOpenCodeServiceAsync();
+    StopOpenCodeBackgroundService();
     if (!exitedPath.empty())
         RestoreDesktopCliVersion(exitedPath);
 

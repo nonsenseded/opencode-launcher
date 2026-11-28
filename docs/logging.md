@@ -220,7 +220,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 ```
 2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode Launcher
 2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode with five routes: Cloudflare IPv4/IPv6, WireGuard IPv4/IPv6, BYOP.
-2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Launcher version: 0.1.1.0; build: Nov 28 2026 09:00:00; runtime: MSVC C++ (1952).
+2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Launcher version: 0.1.2.0; build: Nov 28 2026 09:00:00; runtime: MSVC C++ (1952).
 2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Operating system: 10.0 build 26100; architecture: x64; uptime: 2 m 14.220 s.
 2026-11-27T13:36:20.014+07:00 [DEBUG] ~ [s=8c1d42] [tid=1204] [session.LogSessionHeader] Adapter: Ethernet; IPv4 addresses=1, IPv6 addresses=1, gateways=1, DNS servers=2.
 2026-11-27T13:36:20.104+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.ResolveLogging] Log level: file=TRACE (source: settings [general] verbose=true); panel=INFO (source: default (INFO)); format=structured.

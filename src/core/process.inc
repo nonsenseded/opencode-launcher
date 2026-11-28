@@ -2,6 +2,8 @@
 // Process execution
 // ---------------------------------------------------------------------------
 
+static int KillProcessTree(DWORD rootPid, bool includeRoot, const wchar_t* reason);
+
 static bool RunCommand(const std::wstring& commandLine, DWORD* exitCode,
                        std::wstring* output, DWORD timeoutMs = 300000)
 {
@@ -97,8 +99,8 @@ static bool RunCommand(const std::wstring& commandLine, DWORD* exitCode,
         if (timeoutMs != 0 && (GetTickCount64() - start) > timeoutMs) {
             EmitVerbose(L"! Exec timed out after " + std::to_wstring(timeoutMs) +
                         L" ms; terminating PID " + std::to_wstring(pi.dwProcessId) +
-                        L": " + commandLine);
-            TerminateProcess(pi.hProcess, (UINT)-1);
+                        L" and its children: " + commandLine);
+            KillProcessTree(pi.dwProcessId, true, L"command");
             WaitForSingleObject(pi.hProcess, 2000);
             timedOut = true;
             break;
@@ -122,6 +124,134 @@ static bool RunCommand(const std::wstring& commandLine, DWORD* exitCode,
     if (exitCode) *exitCode = code;
     if (output) *output = BytesToWide(data);
     return true;
+}
+
+// ---------------------------------------------------------------------------
+// Process tree termination
+// ---------------------------------------------------------------------------
+
+struct ProcessSnapshotEntry
+{
+    DWORD pid = 0;
+    DWORD parentPid = 0;
+    std::wstring image;
+};
+
+static std::vector<ProcessSnapshotEntry> SnapshotProcesses()
+{
+    std::vector<ProcessSnapshotEntry> entries;
+    HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snapshot == INVALID_HANDLE_VALUE)
+        return entries;
+
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof(entry);
+    if (Process32FirstW(snapshot, &entry)) {
+        do {
+            ProcessSnapshotEntry item;
+            item.pid = entry.th32ProcessID;
+            item.parentPid = entry.th32ParentProcessID;
+            item.image = entry.szExeFile;
+            entries.push_back(std::move(item));
+        } while (Process32NextW(snapshot, &entry));
+    }
+    CloseHandle(snapshot);
+    return entries;
+}
+
+static std::vector<DWORD> CollectProcessTree(
+    const std::vector<ProcessSnapshotEntry>& entries, DWORD rootPid, bool includeRoot)
+{
+    std::vector<DWORD> tree;
+    if (!rootPid)
+        return tree;
+
+    std::vector<DWORD> pending;
+    if (includeRoot) {
+        pending.push_back(rootPid);
+    }
+    else {
+        for (const auto& entry : entries) {
+            if (entry.parentPid == rootPid)
+                pending.push_back(entry.pid);
+        }
+    }
+
+    for (size_t i = 0; i < pending.size(); ++i) {
+        const DWORD pid = pending[i];
+        if (!pid || pid == GetCurrentProcessId())
+            continue;
+        if (std::find(tree.begin(), tree.end(), pid) != tree.end())
+            continue;
+        tree.push_back(pid);
+        for (const auto& entry : entries) {
+            if (entry.parentPid == pid)
+                pending.push_back(entry.pid);
+        }
+    }
+    return tree;
+}
+
+static bool TerminateProcessPid(DWORD pid, const std::wstring& image)
+{
+    if (!pid || pid == GetCurrentProcessId())
+        return false;
+
+    HANDLE process = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+    if (!process)
+        return false;
+
+    const BOOL terminated = TerminateProcess(process, 1);
+    if (terminated)
+        WaitForSingleObject(process, 1000);
+    CloseHandle(process);
+
+    if (terminated) {
+        EmitVerbose(L"+ Terminated " + (image.empty() ? L"process" : image) +
+                    L" (PID " + std::to_wstring(pid) + L").");
+    }
+    return terminated != FALSE;
+}
+
+// Terminates every live descendant of rootPid (and optionally rootPid itself).
+// Repeats a few times so children spawned while the tree is being torn down are
+// caught too. This covers processes that escaped the job object, for example a
+// background service that detached itself from the app.
+static int KillProcessTree(DWORD rootPid, bool includeRoot, const wchar_t* reason)
+{
+    if (!rootPid)
+        return 0;
+
+    int killed = 0;
+    for (int pass = 0; pass < 3; ++pass) {
+        const std::vector<ProcessSnapshotEntry> entries = SnapshotProcesses();
+        const std::vector<DWORD> tree = CollectProcessTree(entries, rootPid, includeRoot);
+        if (tree.empty())
+            break;
+
+        // Deepest processes first so parents cannot respawn children.
+        for (auto it = tree.rbegin(); it != tree.rend(); ++it) {
+            std::wstring image = L"process";
+            for (const auto& entry : entries) {
+                if (entry.pid == *it) {
+                    image = entry.image;
+                    break;
+                }
+            }
+            if (TerminateProcessPid(*it, image))
+                ++killed;
+        }
+
+        if (pass < 2)
+            Sleep(150);
+    }
+
+    if (killed > 0) {
+        EmitVerbose(L"+ Killed " + std::to_wstring(killed) + L" " +
+                    (reason ? reason : L"process") + L" process(es) under PID " +
+                    std::to_wstring(rootPid) + L".");
+    }
+    return killed;
 }
 
 static void EmitCommandOutput(const std::wstring& text)
