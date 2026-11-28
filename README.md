@@ -13,6 +13,13 @@ shown in a themed panel and written to `log\latest.log`.
 > `--self-test`. Treat it as a power-user tool: read the source, keep backups of
 > your WireGuard configs, and use it at your own risk.
 
+## Download
+
+**[Download the latest release →](https://gitlab.com/boredcommunity/opencode-launcher/-/releases)**
+
+Open the release page and download `OpenCodeLauncher.exe` (Windows x64,
+portable, no installer). This is an initial alpha release — expect bugs.
+
 ## Features
 
 * **Desktop or CLI** — one button switches front ends; the last launched mode is

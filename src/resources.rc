@@ -47,11 +47,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "OpenCode Launcher"
       VALUE "FileDescription", "OpenCode Launcher"
-      VALUE "FileVersion", "1.0.1.0"
+      VALUE "FileVersion", "0.1.0.0"
       VALUE "InternalName", "OpenCodeLauncher"
       VALUE "OriginalFilename", "OpenCodeLauncher.exe"
       VALUE "ProductName", "OpenCode Launcher"
-      VALUE "ProductVersion", "1.0.1.0"
+      VALUE "ProductVersion", "0.1.0.0"
       VALUE "LegalCopyright", "OpenCode Launcher"
     END
   END
