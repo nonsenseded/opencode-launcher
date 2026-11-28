@@ -1,9 +1,9 @@
 # AGENTS.md — OpenCode Launcher Developer & AI Agent Guide
 
 Comprehensive technical reference for AI agents and human contributors working
-on **OpenCode Launcher** (`nonsenseded/opencode-launcher`).
+on **OpenCode Launcher** (`boredcommunity/opencode-launcher`, hosted on GitLab).
 
-> **Where docs live:** User-facing documentation lives in the separate **GitHub
+> **Where docs live:** User-facing documentation lives in the separate **GitLab
 > wiki** repository (`opencode-launcher.wiki.git`), not in `main`. Keep
 > `README.md` short and put contributor/architecture guidance here (and logging
 > schema details in `docs/logging.md`).
@@ -83,15 +83,14 @@ The repository tracks only **13 entries** on `main`:
 
 ### Separate Wiki Repository
 
-- Remote: `https://github.com/nonsenseded/opencode-launcher.wiki.git`
-- Contains 13 user documentation pages (`Home.md`, `Getting-Started.md`,
+- Remote: `https://gitlab.com/boredcommunity/opencode-launcher.wiki.git`
+- Contains 14 user documentation pages (`Home.md`, `Getting-Started.md`,
   `App-Modes.md`, `Routes.md`, `WireGuard.md`, `Bring-Your-Own-Proxy.md`,
   `Change-IP.md`, `Local-Network.md`, `Settings-Reference.md`,
   `Files-and-Folders.md`, `Troubleshooting.md`, `Logging.md`,
-  `Building-from-Source.md`, `Credits-and-Disclaimer.md`) plus `_Sidebar.md`
-  and `_Footer.md`.
-- Not tracked inside `main`. See Section 12 for editing rules while the repo is
-  private.
+  `Building-from-Source.md`, `Credits-and-Disclaimer.md`). GitLab has no
+  `_Sidebar.md` / `_Footer.md`; its wiki sidebar is generated automatically.
+- Not tracked inside `main`. See Section 12 for how to edit it.
 
 ---
 
@@ -653,10 +652,9 @@ Do **not** break any of these:
 9. **No tracked binaries, keys, or copied wireproxy source:**
    `third_party\wireproxy` stays a git submodule pinned to upstream;
    `bin\wireproxy\wireproxy.exe` stays untracked and built locally by `build.bat`.
-10. **Repository privacy:** The GitHub repo (`nonsenseded/opencode-launcher`)
+10. **Repository privacy:** The GitLab project (`boredcommunity/opencode-launcher`)
     must remain **private** unless the user explicitly asks to make it public.
-    (Note: GitHub Free hides the Wiki tab while private, but the `.wiki.git`
-    repo and its pages remain intact.)
+    Unlike GitHub Free, GitLab private projects keep their wiki fully usable.
 
 ---
 
@@ -689,11 +687,10 @@ Do **not** break any of these:
 
 ### Updating the Wiki
 
-The wiki lives in `https://github.com/nonsenseded/opencode-launcher.wiki.git`.
-On GitHub Free, cloning/pushing the wiki requires the repo to be public
-temporarily — **only toggle visibility if the user explicitly approves**, and
-immediately switch back to private afterwards. Keep `README.md`'s wiki link
-table in sync if pages are added or renamed.
+The wiki lives in `https://gitlab.com/boredcommunity/opencode-launcher.wiki.git`.
+GitLab wikis work on private projects, so no visibility toggle is needed: clone
+the wiki repo, commit the Markdown pages (`Home.md` plus one file per page), and
+push. Keep `README.md`'s wiki link table in sync if pages are added or renamed.
 
 ### Release Checklist
 
@@ -710,11 +707,12 @@ table in sync if pages are added or renamed.
    checks pass (exit code 0).
 4. Compute SHA-256 of `bin\x64\Release\OpenCodeLauncher.exe` for release notes.
 5. Commit, tag (`vX.Y.Z`), and push `main` + tag.
-6. Create the GitHub release attaching `OpenCodeLauncher.exe` and a source ZIP
-   (note: `git archive` records `third_party/wireproxy` as a gitlink only, so
-   state in the release notes that source-ZIP builders must populate
-   `third_party\wireproxy` via `git clone --recurse-submodules` or
-   `git submodule update --init --recursive`).
+6. Create the GitLab release for the tag, upload `OpenCodeLauncher.exe` to the
+   package registry (generic package `opencode-launcher/<version>`), and add it
+   as a release asset link. GitLab generates source archives for the tag; note
+   that they record `third_party/wireproxy` as a gitlink only, so state in the
+   release notes that builders must run `git submodule update --init --recursive`
+   (or clone with `--recurse-submodules`).
 
 ### Pre-Commit Verification Checklist
 

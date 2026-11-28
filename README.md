@@ -6,7 +6,7 @@ IPv4/IPv6, WireGuard IPv4/IPv6 and bring-your-own-proxy — and rebuilds the tun
 on the same local port so **Change IP** never restarts your session. Activity is
 shown in a themed panel and written to `log\latest.log`.
 
-[![visitors](https://hits.sh/github.com/nonsenseded/opencode-launcher.svg?view=today-total&label=visitors&color=2563eb)](https://github.com/nonsenseded/opencode-launcher)
+[![visitors](https://hits.sh/gitlab.com/boredcommunity/opencode-launcher.svg?view=today-total&label=visitors&color=2563eb)](https://gitlab.com/boredcommunity/opencode-launcher)
 
 > **Warning: this project is heavily vibecoded.** It was built with AI
 > assistance, is not code-signed, and has no test suite beyond the built-in
@@ -27,7 +27,7 @@ shown in a themed panel and written to `log\latest.log`.
 ## Quick start
 
 1. Download `OpenCodeLauncher.exe` from the
-   [latest release](https://github.com/nonsenseded/opencode-launcher/releases/latest)
+   [latest release](https://gitlab.com/boredcommunity/opencode-launcher/-/releases)
    and put it in its own folder (not `Program Files`).
 2. Run it, pick a **Route** and an **App** mode, then press **Start**. If OpenCode
    is missing, the launcher offers to install it with `winget`.
@@ -36,23 +36,23 @@ shown in a themed panel and written to `log\latest.log`.
 
 ## Documentation
 
-Everything else is in the **[wiki](https://github.com/nonsenseded/opencode-launcher/wiki)**:
+Everything else is in the **[wiki](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis)**:
 
 | Page | Contents |
 | --- | --- |
-| [Getting Started](https://github.com/nonsenseded/opencode-launcher/wiki/Getting-Started) | Requirements, first run, everyday use |
-| [App Modes](https://github.com/nonsenseded/opencode-launcher/wiki/App-Modes) | Desktop vs CLI, install prompts, persistence |
-| [Routes](https://github.com/nonsenseded/opencode-launcher/wiki/Routes) | The five routes and address-family behaviour |
-| [WireGuard](https://github.com/nonsenseded/opencode-launcher/wiki/WireGuard) | Configs, importing, routed blocks, unique IPs |
-| [Bring Your Own Proxy](https://github.com/nonsenseded/opencode-launcher/wiki/Bring-Your-Own-Proxy) | Explicit proxies, lists, egress verification |
-| [Change IP](https://github.com/nonsenseded/opencode-launcher/wiki/Change-IP) | Manual and automatic rotation, live config switching |
-| [Local Network](https://github.com/nonsenseded/opencode-launcher/wiki/Local-Network) | LAN hosts, MCP servers, `NO_PROXY` |
-| [Settings Reference](https://github.com/nonsenseded/opencode-launcher/wiki/Settings-Reference) | Every `settings.ini` key |
-| [Files and Folders](https://github.com/nonsenseded/opencode-launcher/wiki/Files-and-Folders) | Runtime files, log rotation, portability |
-| [Troubleshooting](https://github.com/nonsenseded/opencode-launcher/wiki/Troubleshooting) | Common problems and fixes |
-| [Logging](https://github.com/nonsenseded/opencode-launcher/wiki/Logging) | Verbosity, markers, bug reports |
-| [Building from Source](https://github.com/nonsenseded/opencode-launcher/wiki/Building-from-Source) | Visual Studio build, wireproxy git submodule |
-| [Credits and Disclaimer](https://github.com/nonsenseded/opencode-launcher/wiki/Credits-and-Disclaimer) | Attribution and warnings |
+| [Getting Started](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Getting-Started) | Requirements, first run, everyday use |
+| [App Modes](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/App-Modes) | Desktop vs CLI, install prompts, persistence |
+| [Routes](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Routes) | The five routes and address-family behaviour |
+| [WireGuard](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/WireGuard) | Configs, importing, routed blocks, unique IPs |
+| [Bring Your Own Proxy](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Bring-Your-Own-Proxy) | Explicit proxies, lists, egress verification |
+| [Change IP](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Change-IP) | Manual and automatic rotation, live config switching |
+| [Local Network](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Local-Network) | LAN hosts, MCP servers, `NO_PROXY` |
+| [Settings Reference](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Settings-Reference) | Every `settings.ini` key |
+| [Files and Folders](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Files-and-Folders) | Runtime files, log rotation, portability |
+| [Troubleshooting](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Troubleshooting) | Common problems and fixes |
+| [Logging](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Logging) | Verbosity, markers, bug reports |
+| [Building from Source](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Building-from-Source) | Visual Studio build, wireproxy git submodule |
+| [Credits and Disclaimer](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Credits-and-Disclaimer) | Attribution and warnings |
 
 Developer log reference: [docs/logging.md](docs/logging.md).
 

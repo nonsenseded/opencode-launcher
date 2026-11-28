@@ -81,7 +81,7 @@ if not exist "%WIREPROXY_SRC%\go.mod" (
   echo Initialise the submodule from the repository root with:
   echo   git submodule update --init --recursive
   echo Or clone with:
-  echo   git clone --recurse-submodules https://github.com/nonsenseded/opencode-launcher.git
+  echo   git clone --recurse-submodules https://gitlab.com/boredcommunity/opencode-launcher.git
   echo Alternatively, drop a prebuilt binary at:
   echo   %WIREPROXY_OUT%
   echo.
