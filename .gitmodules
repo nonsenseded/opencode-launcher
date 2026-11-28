@@ -1,0 +1,3 @@
+[submodule "third_party/wireproxy"]
+	path = third_party/wireproxy
+	url = https://github.com/windtf/wireproxy.git

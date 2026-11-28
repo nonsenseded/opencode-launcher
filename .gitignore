@@ -1,6 +1,8 @@
-# Build output (the embedded wireproxy binary in bin/wireproxy is tracked)
+# Build output. wireproxy.exe is built from the submodule by build.bat and
+# embedded at build time; it is never tracked.
 /obj/
 /bin/x64/
+/bin/wireproxy/wireproxy.exe
 *.pdb
 
 # Optional local tool downloads (Go toolchain, etc.)

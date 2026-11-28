@@ -51,7 +51,7 @@ Everything else is in the **[wiki](https://github.com/nonsenseded/opencode-launc
 | [Files and Folders](https://github.com/nonsenseded/opencode-launcher/wiki/Files-and-Folders) | Runtime files, log rotation, portability |
 | [Troubleshooting](https://github.com/nonsenseded/opencode-launcher/wiki/Troubleshooting) | Common problems and fixes |
 | [Logging](https://github.com/nonsenseded/opencode-launcher/wiki/Logging) | Verbosity, markers, bug reports |
-| [Building from Source](https://github.com/nonsenseded/opencode-launcher/wiki/Building-from-Source) | Visual Studio build, vendored wireproxy |
+| [Building from Source](https://github.com/nonsenseded/opencode-launcher/wiki/Building-from-Source) | Visual Studio build, wireproxy git submodule |
 | [Credits and Disclaimer](https://github.com/nonsenseded/opencode-launcher/wiki/Credits-and-Disclaimer) | Attribution and warnings |
 
 Developer log reference: [docs/logging.md](docs/logging.md).
@@ -62,17 +62,22 @@ Developer log reference: [docs/logging.md](docs/logging.md).
 build.bat
 ```
 
-Requires Visual Studio 2022+ with **Desktop development with C++**. The
-wireproxy v1.1.3 source is vendored in `third_party\wireproxy`, so no network
-access is needed. Output: `bin\x64\Release\OpenCodeLauncher.exe`.
+Requires Visual Studio 2022+ with **Desktop development with C++**. Clone with
+`git clone --recurse-submodules`, or run
+`git submodule update --init --recursive` afterwards; `third_party\wireproxy` is
+an upstream git submodule. `build.bat` compiles wireproxy v1.1.3 from it,
+downloading a pinned Go toolchain and Go modules once if needed, then embeds the
+result.
+Output: `bin\x64\Release\OpenCodeLauncher.exe`.
 
 Verify with `OpenCodeLauncher.exe --self-test`.
 
 ## Open source components
 
 The launcher embeds the userspace WireGuard client
-**[windtf/wireproxy](https://github.com/windtf/wireproxy)** (v1.1.3). Its source,
-LICENSE and Go vendor tree are included in this repository; see
+**[windtf/wireproxy](https://github.com/windtf/wireproxy)** (v1.1.3), included as
+a git submodule pinned to the upstream tag. No prebuilt binary is tracked;
+`build.bat` builds it from upstream source. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Credits

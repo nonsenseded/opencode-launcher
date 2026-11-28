@@ -7,13 +7,19 @@ set "GO="
 
 REM ---------------------------------------------------------------------------
 REM wireproxy. The launcher embeds bin\wireproxy\wireproxy.exe as a resource.
-REM If a prebuilt binary is already there, it is used as-is and no Go toolchain
-REM is needed. Otherwise wireproxy is built from the source checkout in
-REM third_party\wireproxy (Go is downloaded once if it is missing).
+REM No binary is tracked: build.bat compiles it from the wireproxy git submodule
+REM at third_party\wireproxy (pinned to v1.1.3). Go is downloaded once if it is
+REM missing. If a binary from an earlier build is already there, it is reused.
 REM ---------------------------------------------------------------------------
 set "WIREPROXY_SRC=%ROOT%third_party\wireproxy"
 set "WIREPROXY_OUT=%ROOT%bin\wireproxy\wireproxy.exe"
 set "WIREPROXY_VERSION=v1.1.3"
+
+if not exist "%WIREPROXY_SRC%\go.mod" (
+  echo.
+  echo [1/3] Initialising the wireproxy submodule...
+  git -C "%ROOT%" submodule update --init --recursive third_party\wireproxy
+)
 
 if exist "%WIREPROXY_OUT%" (
   echo.
@@ -72,9 +78,10 @@ if not exist "%WIREPROXY_SRC%\go.mod" (
   echo.
   echo [ERROR] WireProxy source is missing:
   echo   %WIREPROXY_SRC%
-  echo The source is vendored at third_party\wireproxy; restore it from the
-  echo repository, or fetch upstream with:
-  echo   git clone https://github.com/windtf/wireproxy.git third_party\wireproxy
+  echo Initialise the submodule from the repository root with:
+  echo   git submodule update --init --recursive
+  echo Or clone with:
+  echo   git clone --recurse-submodules https://github.com/nonsenseded/opencode-launcher.git
   echo Alternatively, drop a prebuilt binary at:
   echo   %WIREPROXY_OUT%
   echo.

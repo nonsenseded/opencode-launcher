@@ -2,13 +2,15 @@
 
 ## wireproxy v1.1.3
 
-The launcher embeds and vendors **[windtf/wireproxy](https://github.com/windtf/wireproxy)**,
-a userspace WireGuard proxy written in Go.
+The launcher uses **[windtf/wireproxy](https://github.com/windtf/wireproxy)**,
+a userspace WireGuard proxy written in Go, as an upstream **git submodule**.
 
-* Source: `third_party\wireproxy\` (unmodified upstream, including its Go
-  `vendor` tree so offline builds work)
-* Prebuilt binary: `bin\wireproxy\wireproxy.exe` (embedded into the launcher as a
-  resource at build time)
+* Source: `third_party\wireproxy\` — a git submodule pinned to upstream tag
+  `v1.1.3` (commit `31a9a34`). `build.bat` generates a local Go `vendor` tree on
+  the first build (network required once).
+* Initialise with `git submodule update --init --recursive`
+* No prebuilt binary is tracked. `build.bat` compiles `bin\wireproxy\wireproxy.exe`
+  from the submodule and embeds it into the launcher as a resource.
 * Upstream: https://github.com/windtf/wireproxy
 * License: permissive, reproduced below and in `third_party\wireproxy\LICENSE`
 
