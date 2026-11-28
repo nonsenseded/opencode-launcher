@@ -1,5 +1,12 @@
 # Third-party notices
 
+This launcher contains **no OpenCode source code**. It is an independent
+launcher that runs the official app and is **not affiliated with, endorsed by, or
+supported by OpenCode**. The **only third-party repository** used by this project
+is `windtf/wireproxy`; OpenCode and Cloudflare WARP are separate programs that
+you install yourself. The original launcher source came from **0xharmony**, who
+handed it to the maintainer. The launcher itself is MIT licensed (see `LICENSE`).
+
 ## wireproxy v1.1.3
 
 The launcher uses **[windtf/wireproxy](https://github.com/windtf/wireproxy)**,
@@ -35,8 +42,11 @@ LICENSE files from the upstream repository.
 
 ## Other components
 
-* **OpenCode Desktop / CLI** — installed separately by winget/npm.
+* **OpenCode Desktop / CLI** — the official app, installed separately by
+  winget/npm. No code from it is vendored in this repository.
 * **Cloudflare WARP** — used through the official `warp-cli`, installed only if
   you choose a Cloudflare route.
-* **Original launcher** — `opencode-by-harmonyxbt-source` and
-  `opencode-by-harmonyxbt-desktop-source` by harmonyxbt (see README).
+* **Original launcher source** — from **0xharmony** (legacy repository names
+  `opencode-by-harmonyxbt-source` and `opencode-by-harmonyxbt-desktop-source`),
+  handed to the maintainer and modified into this launcher. 0xharmony does not
+  maintain or endorse this fork.

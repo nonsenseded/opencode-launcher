@@ -1,9 +1,9 @@
 ﻿// OpenCode Launcher - compact Win32 launcher for OpenCode.
 //
-// The desktop app is the fork. Its original source is the OpenCode CLI
-// launcher (opencode-by-harmonyxbt-source) by harmonyxbt; the intermediate
-// desktop port (opencode-by-harmonyxbt-desktop-source) is credited in the
-// README.
+// This launcher is a modified fork of source handed over by 0xharmony
+// (legacy repositories: opencode-by-harmonyxbt-source and
+// opencode-by-harmonyxbt-desktop-source). It contains no OpenCode code and is
+// not affiliated with OpenCode. See README and THIRD_PARTY_NOTICES.md.
 //
 //   1. Find OpenCode in the selected mode: the desktop app (OpenCode.exe from
 //      the Electron build) or the terminal CLI (opencode.exe). If it is

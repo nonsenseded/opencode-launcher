@@ -43,23 +43,29 @@ portable, no installer). This is an initial alpha release — expect bugs.
 
 ## Documentation
 
-Everything else is in the **[wiki](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis)**:
+The full documentation lives in the repo at **[`docs/wiki/`](docs/wiki/Home.md)**,
+so code and docs can be edited together.
 
 | Page | Contents |
 | --- | --- |
-| [Getting Started](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Getting-Started) | Requirements, first run, everyday use |
-| [App Modes](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/App-Modes) | Desktop vs CLI, install prompts, persistence |
-| [Routes](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Routes) | The five routes and address-family behaviour |
-| [WireGuard](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/WireGuard) | Configs, importing, routed blocks, unique IPs |
-| [Bring Your Own Proxy](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Bring-Your-Own-Proxy) | Explicit proxies, lists, egress verification |
-| [Change IP](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Change-IP) | Manual and automatic rotation, live config switching |
-| [Local Network](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Local-Network) | LAN hosts, MCP servers, `NO_PROXY` |
-| [Settings Reference](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Settings-Reference) | Every `settings.ini` key |
-| [Files and Folders](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Files-and-Folders) | Runtime files, log rotation, portability |
-| [Troubleshooting](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Troubleshooting) | Common problems and fixes |
-| [Logging](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Logging) | Verbosity, markers, bug reports |
-| [Building from Source](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Building-from-Source) | Visual Studio build, wireproxy git submodule |
-| [Credits and Disclaimer](https://gitlab.com/boredcommunity/opencode-launcher/-/wikis/Credits-and-Disclaimer) | Attribution and warnings |
+| [Home](docs/wiki/Home.md) | Overview and at a glance |
+| [Getting Started](docs/wiki/Getting-Started.md) | Requirements, first run, everyday use |
+| [App Modes](docs/wiki/App-Modes.md) | Desktop vs CLI, install prompts, persistence |
+| [Routes](docs/wiki/Routes.md) | The five routes and address-family behaviour |
+| [WireGuard](docs/wiki/WireGuard.md) | Configs, importing, routed blocks, unique IPs |
+| [Bring Your Own Proxy](docs/wiki/Bring-Your-Own-Proxy.md) | Explicit proxies, lists, egress verification |
+| [Change IP](docs/wiki/Change-IP.md) | Manual and automatic rotation, live config switching |
+| [Local Network](docs/wiki/Local-Network.md) | LAN hosts, MCP servers, `NO_PROXY` |
+| [Settings Reference](docs/wiki/Settings-Reference.md) | Every `settings.ini` key |
+| [Files and Folders](docs/wiki/Files-and-Folders.md) | Runtime files, log rotation, portability |
+| [Troubleshooting](docs/wiki/Troubleshooting.md) | Common problems and fixes |
+| [Logging](docs/wiki/Logging.md) | Verbosity, markers, bug reports |
+| [Building from Source](docs/wiki/Building-from-Source.md) | Visual Studio build, wireproxy git submodule |
+| [Credits and Disclaimer](docs/wiki/Credits-and-Disclaimer.md) | Attribution and warnings |
+
+> **IP rotation note:** give routed blocks IPv6 prefixes **wider than `/64`** and
+> IPv4 prefixes **wider than `/32`**. The rotating mechanism re-rolls the address
+> inside the prefix and needs room to work.
 
 Developer log reference: [docs/logging.md](docs/logging.md).
 
@@ -89,14 +95,23 @@ a git submodule pinned to the upstream tag. No prebuilt binary is tracked;
 
 ## Credits
 
-The desktop app is the fork. Its original source is the **OpenCode CLI launcher
-by harmonyxbt** (`opencode-by-harmonyxbt-source`); the intermediate desktop port
-(`opencode-by-harmonyxbt-desktop-source`) is the direct base. This fork adds the
-route picker, desktop/CLI mode switch, Change IP with automatic rotation, the
-BYOP relay and the dark UI.
+The original source was written by **0xharmony**, a friend of the maintainer,
+who handed it over; this launcher is the modified fork. The legacy repository
+names were `opencode-by-harmonyxbt-source` and
+`opencode-by-harmonyxbt-desktop-source`. This fork adds the route picker,
+desktop/CLI mode switch, Change IP with automatic rotation, the BYOP relay and
+the dark UI.
 
-No top-level licence is included; treat this as a personal fork and check the
-rights of each upstream component before redistributing.
+**This is an independent launcher. It is not affiliated with, endorsed by, or
+supported by OpenCode.** It contains **no OpenCode code at all**: it launches the
+official app (installed separately), and the only third-party repository it uses
+is [wireproxy](https://github.com/windtf/wireproxy).
+
+## License
+
+[MIT](LICENSE) — free to use, modify and fork. Third-party components keep their
+own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Contributors (including AI agents): see [AGENTS.md](AGENTS.md) for the code map,
-build commands and invariants.
+build commands and invariants. Before making the project public, see
+[docs/RECOMMENDATIONS.md](docs/RECOMMENDATIONS.md).

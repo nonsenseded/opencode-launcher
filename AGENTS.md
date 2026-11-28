@@ -3,10 +3,10 @@
 Comprehensive technical reference for AI agents and human contributors working
 on **OpenCode Launcher** (`boredcommunity/opencode-launcher`, hosted on GitLab).
 
-> **Where docs live:** User-facing documentation lives in the separate **GitLab
-> wiki** repository (`opencode-launcher.wiki.git`), not in `main`. Keep
-> `README.md` short and put contributor/architecture guidance here (and logging
-> schema details in `docs/logging.md`).
+> **Where docs live:** User-facing documentation lives in **`docs/wiki/` in this
+> repository**, next to the code. The GitLab wiki is only a pointer. Keep
+> `README.md` short and its link table in sync, and put contributor/architecture
+> guidance here (and logging schema details in `docs/logging.md`).
 
 ---
 
@@ -42,12 +42,20 @@ Its core design goals are:
 
 ### Attribution & Risk Posture
 
-- **Provenance:** The desktop app is the fork. The original upstream source is
-  harmonyxbt's **OpenCode CLI launcher** (`opencode-by-harmonyxbt-source`); the
-  intermediate desktop port (`opencode-by-harmonyxbt-desktop-source`) is the
-  direct base. Never misattribute the desktop app as the original.
-- **No top-level license** is included (matching upstream). Third-party notices
-  for `windtf/wireproxy` live in `THIRD_PARTY_NOTICES.md`.
+- **Provenance:** The original source was written by **0xharmony**, a friend of
+  the maintainer, who handed it over; this launcher is the modified fork. Legacy
+  repo names are `opencode-by-harmonyxbt-source` and
+  `opencode-by-harmonyxbt-desktop-source` (the direct base). Never misattribute
+  the desktop app as the original, and do not imply 0xharmony maintains or
+  endorses it.
+- **No OpenCode code:** This repository and the built executable contain no
+  OpenCode source. It is an independent launcher for the official app, which is
+  installed separately. **Not affiliated with, endorsed by, or supported by
+  OpenCode.**
+- **Third-party:** The only third-party repository used is `windtf/wireproxy`
+  (v1.1.3, git submodule). See `THIRD_PARTY_NOTICES.md`.
+- **License:** This launcher is **MIT** (`LICENSE`) — free to use, modify and
+  fork. Third-party components keep their own licences.
 - **Quality posture:** Heavily vibecoded, unsigned binary, no automated test
   suite beyond `--self-test`. Make small, targeted, auditable changes and always
   verify with a clean Release build + `--self-test` (plus manual or VM testing
@@ -57,7 +65,7 @@ Its core design goals are:
 
 ## 2. Repository Layout
 
-The repository tracks only **13 entries** on `main`:
+The repository tracks these entries on `main`:
 
 | Path | Tracked | Purpose |
 | --- | --- | --- |
@@ -69,7 +77,10 @@ The repository tracks only **13 entries** on `main`:
 | `build.bat` | Yes | End-to-end build script: submodule init → Go toolchain → `wireproxy.exe` build → stale `.res` cleanup → MSBuild `Release\|x64`. |
 | `third_party\wireproxy\` | Submodule | Git submodule pinned to upstream `windtf/wireproxy` tag `v1.1.3` (`31a9a34`). **Never copy or vendor its source files directly into `main`.** |
 | `docs\logging.md` | Yes | Developer logging schema, level precedence, sample logs, and self-test overview. |
-| `README.md` | Yes | Concise landing page + visitor badge + warning + quick start + wiki link table. Do not move long documentation back here. |
+| `docs\wiki\` | Yes | 14 user-facing Markdown pages; single source of truth for documentation. Edit here, not in the GitLab wiki. |
+| `docs\RECOMMENDATIONS.md` | Yes | Maintainer suggestions for going public; not a user manual. |
+| `LICENSE` | Yes | MIT license for this launcher; keep third-party licences in `THIRD_PARTY_NOTICES.md`. |
+| `README.md` | Yes | Concise landing page + visitor badge + warning + quick start + `docs/wiki` link table. Do not move long documentation back here. |
 | `THIRD_PARTY_NOTICES.md` | Yes | Upstream `windtf/wireproxy` license text and component credits. |
 | `AGENTS.md` | Yes | This file. |
 | `.gitmodules` | Yes | Points `third_party/wireproxy` to `https://github.com/windtf/wireproxy.git`. |
@@ -81,16 +92,16 @@ The repository tracks only **13 entries** on `main`:
 - **Local tool downloads:** `/tools/` (auto-downloaded Go toolchain), `third_party/**/.git/`
 - **Runtime state & secrets:** `/runtime/`, `/log/`, `/wireguard/`, `wireguard.conf`, `wg.conf`, `wireguard-used-64.txt`, `wireguard-used-ip.txt`, `*.ini`, `*.log`
 
-### Separate Wiki Repository
+### Documentation in the repository
 
-- Remote: `https://gitlab.com/boredcommunity/opencode-launcher.wiki.git`
-- Contains 14 user documentation pages (`Home.md`, `Getting-Started.md`,
-  `App-Modes.md`, `Routes.md`, `WireGuard.md`, `Bring-Your-Own-Proxy.md`,
-  `Change-IP.md`, `Local-Network.md`, `Settings-Reference.md`,
-  `Files-and-Folders.md`, `Troubleshooting.md`, `Logging.md`,
-  `Building-from-Source.md`, `Credits-and-Disclaimer.md`). GitLab has no
-  `_Sidebar.md` / `_Footer.md`; its wiki sidebar is generated automatically.
-- Not tracked inside `main`. See Section 12 for how to edit it.
+- User docs: `docs\wiki\` — 14 Markdown pages (`Home.md` plus 13 topic pages).
+  This is the single source of truth; the GitLab wiki holds only a pointer page.
+  Relative links between pages use the `Page.md` filename form.
+- Developer docs: `docs\logging.md` (log schema) and
+  `docs\RECOMMENDATIONS.md` (pre-public suggestions). This file is the agent and
+  contributor guide.
+- Keep `README.md`'s documentation link table in sync when pages are added or
+  renamed. See Section 12 for the editing workflow.
 
 ---
 
@@ -652,9 +663,17 @@ Do **not** break any of these:
 9. **No tracked binaries, keys, or copied wireproxy source:**
    `third_party\wireproxy` stays a git submodule pinned to upstream;
    `bin\wireproxy\wireproxy.exe` stays untracked and built locally by `build.bat`.
-10. **Repository privacy:** The GitLab project (`boredcommunity/opencode-launcher`)
-    must remain **private** unless the user explicitly asks to make it public.
-    Unlike GitHub Free, GitLab private projects keep their wiki fully usable.
+10. **Repository visibility:** The maintainer decides visibility. As of this
+    revision the GitLab project is private and is being prepared to go public;
+    never change visibility without an explicit instruction.
+11. **Legal and attribution lines stay intact:** MIT in `LICENSE`, credit to
+    **0xharmony** for the handed-over source, "not affiliated with OpenCode",
+    "no OpenCode code here", and "only third-party repo is wireproxy" must remain
+    in README, `THIRD_PARTY_NOTICES.md` and
+    `docs/wiki/Credits-and-Disclaimer.md`.
+12. **Rotation needs room:** routed prefixes must stay IPv6 **wider than `/64`**
+    and IPv4 **wider than `/32`**. Never suggest narrower blocks for rotation in
+    code, templates, examples or docs.
 
 ---
 
@@ -683,14 +702,13 @@ Do **not** break any of these:
 
 ---
 
-## 12. Wiki & Release Workflows
+## 12. Documentation & Release Workflows
 
-### Updating the Wiki
+### Updating the documentation
 
-The wiki lives in `https://gitlab.com/boredcommunity/opencode-launcher.wiki.git`.
-GitLab wikis work on private projects, so no visibility toggle is needed: clone
-the wiki repo, commit the Markdown pages (`Home.md` plus one file per page), and
-push. Keep `README.md`'s wiki link table in sync if pages are added or renamed.
+Edit the Markdown files in `docs\wiki\` in the same merge request as the code
+change. The GitLab wiki is only a pointer and must not be edited separately.
+Keep `README.md`'s link table in sync when pages are added or renamed.
 
 ### Release Checklist
 
@@ -709,10 +727,10 @@ push. Keep `README.md`'s wiki link table in sync if pages are added or renamed.
 5. Commit, tag (`vX.Y.Z`), and push `main` + tag.
 6. Create the GitLab release for the tag, upload `OpenCodeLauncher.exe` to the
    package registry (generic package `opencode-launcher/<version>`), and add it
-   as a release asset link. GitLab generates source archives for the tag; note
-   that they record `third_party/wireproxy` as a gitlink only, so state in the
-   release notes that builders must run `git submodule update --init --recursive`
-   (or clone with `--recurse-submodules`).
+   as a release asset link. GitLab generates source archives for the tag; they
+   record `third_party/wireproxy` as a gitlink only, but `build.bat` now fetches
+   wireproxy v1.1.3 automatically when there is no `.git` directory. State that
+   in the release notes.
 
 ### Pre-Commit Verification Checklist
 
@@ -723,4 +741,4 @@ push. Keep `README.md`'s wiki link table in sync if pages are added or renamed.
 - [ ] No real IPs, credentials, private keys, or personal paths in diffs.
 - [ ] `src\resources.rc` and `src\OpenCodeLauncher.manifest` versions match (if
       bumped).
-- [ ] Wiki updated if user-facing behavior or settings changed.
+- [ ] `docs/wiki/` updated if user-facing behavior or settings changed.
