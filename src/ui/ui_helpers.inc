@@ -879,13 +879,28 @@ static void OnStop(HWND hwnd)
         return;
 
     EmitVerbose(L"> Stop requested from the UI.");
-    StopDesktopApp(true);
+    const ProcessCleanupResult cleanup = StopDesktopApp(true);
+
+    std::wstring status = g_cliMode.load() ? L"OpenCode CLI stopped"
+                                           : L"OpenCode Desktop stopped";
+    if (cleanup.survived > 0) {
+        status += L"; " + std::to_wstring(cleanup.survived) +
+                  L" process(es) still running (see log)";
+    }
+    else if (cleanup.terminated > 0) {
+        status += L"; " + std::to_wstring(cleanup.terminated) +
+                  L" process(es) terminated, none left running";
+    }
+    else {
+        status += L"; no child processes were left running";
+    }
+    status += L".";
+
+    g_statusText = status;
+    EmitLog((cleanup.survived > 0 ? L"x " : L"+ ") + status);
     EmitLog(g_cliMode.load()
-                ? L"> OpenCode CLI stopped. Press Start to run it again."
-                : L"> OpenCode Desktop stopped. Press Start to run it again.");
-    g_statusText = g_cliMode.load() ? L"OpenCode CLI stopped."
-                                    : L"OpenCode Desktop stopped.";
-    EmitVerbose(L"> Status: " + g_statusText);
+                ? L"> Press Start to run the OpenCode CLI again."
+                : L"> Press Start to run OpenCode Desktop again.");
     UpdateUiState(hwnd);
 }
 

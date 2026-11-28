@@ -22,25 +22,45 @@ static void RestoreDesktopCliVersion(const std::wstring& exe);
 static void StopPacServer();
 static std::wstring DetectOpenCodeCli();
 static std::wstring SharedServiceStateFile();
+static std::wstring ExtractJsonStringValue(const std::wstring& text,
+                                           const wchar_t* key);
 static long ExtractJsonIntValue(const std::wstring& text, const wchar_t* key);
 static bool IsProcessAlive(DWORD pid);
 static bool QueryProcessImagePath(DWORD pid, std::wstring& path);
-static DWORD ReadBackgroundServicePid();
-static void StopOpenCodeBackgroundService();
 
-static void StopDesktopApp(bool graceful)
+struct BackgroundServiceState
 {
+    bool fileFound = false;
+    std::wstring file;
+    std::wstring id;
+    std::wstring version;
+    std::wstring url;
+    DWORD pid = 0;
+    bool alive = false;
+    bool isOpenCode = false;
+    std::wstring image;
+};
+
+static BackgroundServiceState ReadBackgroundServiceState();
+static DWORD ReadBackgroundServicePid();
+static void LogBackgroundServiceState(const wchar_t* phase);
+static ProcessCleanupResult StopOpenCodeBackgroundService();
+
+static ProcessCleanupResult StopDesktopApp(bool graceful)
+{
+    ProcessCleanupResult cleanup;
     if (!g_appProcess && !g_appRunning.load())
-        return;
+        return cleanup;
 
     const bool cli = g_cliMode.load();
     const wchar_t* appName = cli ? L"OpenCode CLI" : L"OpenCode Desktop";
     const DWORD appPid = g_appPid;
     const DWORD servicePid = ReadBackgroundServicePid();
 
-    EmitVerbose(std::wstring(L"> Stopping ") + appName + L" (" +
-                (graceful ? L"graceful" : L"forced") + L", PID " +
-                std::to_wstring(appPid) + L")...");
+    EmitLog(std::wstring(L"> Stopping ") + appName + L" (" +
+            (graceful ? L"graceful" : L"forced") + L", PID " +
+            std::to_wstring(appPid) + L")...");
+    LogBackgroundServiceState(L"before stop");
 
     // The CLI owns a console hosted by the default terminal, not a window
     // owned by its own process, so there is nothing to close politely. The
@@ -55,21 +75,32 @@ static void StopDesktopApp(bool graceful)
     // Kill the whole tree explicitly. The job object covers normal children,
     // but a detached background service can escape it.
     if (appPid) {
-        EmitVerbose(std::wstring(L"> Killing the ") + appName +
-                    L" process tree (PID " + std::to_wstring(appPid) + L")...");
-        KillProcessTree(appPid, true, appName);
+        cleanup.Add(KillProcessTree(appPid, true, appName));
     }
     if (servicePid && servicePid != appPid && IsProcessAlive(servicePid)) {
-        EmitVerbose(L"> Killing the OpenCode background service (PID " +
-                    std::to_wstring(servicePid) + L")...");
-        KillProcessTree(servicePid, true, L"OpenCode background service");
+        EmitLog(L"> The background service PID is outside the app tree; "
+                L"terminating it separately.");
+        cleanup.Add(KillProcessTree(servicePid, true,
+                                    L"OpenCode background service"));
     }
 
-    if (g_appJob)
-        TerminateJobObject(g_appJob, 0);
+    if (g_appJob) {
+        if (TerminateJobObject(g_appJob, 0)) {
+            EmitLog(L"+ Terminated the app job object; any remaining job "
+                    L"processes were killed.");
+        }
+        else {
+            EmitLog(L"! TerminateJobObject failed (error " +
+                    std::to_wstring(GetLastError()) + L").");
+        }
+    }
 
     if (g_appProcess) {
-        WaitForSingleObject(g_appProcess, 2000);
+        const DWORD wait = WaitForSingleObject(g_appProcess, 2000);
+        if (wait != WAIT_OBJECT_0) {
+            EmitLog(L"! The app process handle did not signal after "
+                    L"termination (wait=" + std::to_wstring(wait) + L").");
+        }
         CloseHandle(g_appProcess);
         g_appProcess = nullptr;
     }
@@ -90,43 +121,124 @@ static void StopDesktopApp(bool graceful)
     StopPacServer();
     if (!cli && !exePath.empty())
         RestoreDesktopCliVersion(exePath);
-    EmitVerbose(std::wstring(L"+ ") + appName + L" stopped and its job object closed.");
-    StopOpenCodeBackgroundService();
+    EmitLog(std::wstring(L"+ ") + appName +
+            L" stopped and its job object closed.");
+
+    cleanup.Add(StopOpenCodeBackgroundService());
+
+    if (cleanup.survived > 0) {
+        EmitLog(L"x Cleanup summary: " + std::to_wstring(cleanup.terminated) +
+                L" process(es) terminated, " +
+                std::to_wstring(cleanup.survived) +
+                L" still running. See the survivor lines above.");
+    }
+    else {
+        EmitLog(L"+ Cleanup summary: " + std::to_wstring(cleanup.terminated) +
+                L" process(es) terminated, 0 still running.");
+    }
+    return cleanup;
 }
 
 // The desktop app and the CLI both record the live background service in
 // %USERPROFILE%\.local\state\opencode\service.json. Killing that PID (and its
 // tree) is the only reliable way to stop a service that detached itself from
 // the app's job object.
-static DWORD ReadBackgroundServicePid()
+static BackgroundServiceState ReadBackgroundServiceState()
 {
-    const std::wstring file = SharedServiceStateFile();
-    if (file.empty())
-        return 0;
+    BackgroundServiceState state;
+    state.file = SharedServiceStateFile();
+    if (state.file.empty())
+        return state;
 
     std::wstring text;
-    if (!ReadTextFile(file, text))
-        return 0;
+    if (!ReadTextFile(state.file, text))
+        return state;
+    state.fileFound = true;
+
+    state.id = ExtractJsonStringValue(text, L"id");
+    state.version = ExtractJsonStringValue(text, L"version");
+    state.url = ExtractJsonStringValue(text, L"url");
 
     const long pid = ExtractJsonIntValue(text, L"pid");
-    if (pid <= 0 || !IsProcessAlive((DWORD)pid))
-        return 0;
+    if (pid <= 0)
+        return state;
+
+    state.pid = (DWORD)pid;
+    state.alive = IsProcessAlive(state.pid);
+    if (!state.alive)
+        return state;
+
+    std::wstring image;
+    if (!QueryProcessImagePath(state.pid, image))
+        return state;
+    state.image = image;
 
     // Guard against a stale service.json whose PID was reused by an unrelated
     // process after the service exited.
-    std::wstring image;
-    if (!QueryProcessImagePath((DWORD)pid, image))
-        return 0;
     const size_t slash = image.find_last_of(L"\\/");
     std::wstring name = slash == std::wstring::npos ? image : image.substr(slash + 1);
     for (wchar_t& c : name)
         c = (wchar_t)towlower(c);
-    if (name.find(L"opencode") == std::wstring::npos) {
-        EmitVerbose(L"! service.json points at a non-OpenCode process (PID " +
-                    std::to_wstring(pid) + L"); ignoring it.");
+    state.isOpenCode = name.find(L"opencode") != std::wstring::npos;
+    return state;
+}
+
+static DWORD ReadBackgroundServicePid()
+{
+    const BackgroundServiceState state = ReadBackgroundServiceState();
+    if (!state.pid || !state.alive)
+        return 0;
+    if (!state.isOpenCode) {
+        EmitLog(L"! service.json points at a non-OpenCode process (PID " +
+                std::to_wstring(state.pid) + L"); ignoring it.");
         return 0;
     }
-    return (DWORD)pid;
+    return state.pid;
+}
+
+static void LogBackgroundServiceState(const wchar_t* phase)
+{
+    const BackgroundServiceState state = ReadBackgroundServiceState();
+    const std::wstring label = (phase && *phase) ? phase : L"state";
+
+    if (!state.fileFound) {
+        EmitLog(L"> Background service state (" + label +
+                L"): service.json not found at " +
+                (state.file.empty() ? std::wstring(L"(unknown)")
+                                    : state.file) + L".");
+        return;
+    }
+
+    std::wstring line = L"> Background service state (" + label + L"): pid=" +
+                        (state.pid ? std::to_wstring(state.pid)
+                                   : std::wstring(L"(none)")) +
+                        L", version=" +
+                        (state.version.empty() ? std::wstring(L"(unknown)")
+                                               : state.version) +
+                        L", url=" +
+                        (state.url.empty() ? std::wstring(L"(unknown)")
+                                           : state.url);
+    if (!state.id.empty())
+        line += L", id=" + state.id;
+
+    if (state.pid) {
+        if (!state.alive)
+            line += L"; process is not running";
+        else if (!state.isOpenCode)
+            line += L"; process is alive but not an OpenCode image (" +
+                    state.image + L"); ignored";
+        else
+            line += L"; process is running (" + state.image + L")";
+    }
+    EmitLog(line);
+
+    if (state.pid && state.alive && state.isOpenCode) {
+        std::wstring command;
+        if (QueryProcessCommandLine(state.pid, command))
+            EmitLog(L"> Background service command: " + command);
+        else
+            EmitLog(L"> Background service command: (unavailable)");
+    }
 }
 
 static std::wstring OpenCodeServiceCommand(const std::wstring& cli,
@@ -145,8 +257,9 @@ static std::wstring OpenCodeServiceCommand(const std::wstring& cli,
 // Runs after the managed app is gone: restart the shared service to flush its
 // state, stop it again, then make sure the PID from service.json is really
 // dead. Synchronous so closing the launcher cannot exit before cleanup runs.
-static void StopOpenCodeBackgroundService()
+static ProcessCleanupResult StopOpenCodeBackgroundService()
 {
+    ProcessCleanupResult cleanup;
     std::wstring cli;
     {
         std::lock_guard<std::mutex> lock(g_appStateMutex);
@@ -155,28 +268,47 @@ static void StopOpenCodeBackgroundService()
     if (cli.empty())
         cli = DetectOpenCodeCli();
 
+    LogBackgroundServiceState(L"background cleanup start");
+
     const DWORD knownPid = ReadBackgroundServicePid();
     if (knownPid) {
-        EmitVerbose(L"> Killing the OpenCode background service (PID " +
-                    std::to_wstring(knownPid) + L")...");
-        KillProcessTree(knownPid, true, L"OpenCode background service");
+        EmitLog(L"> Background service PID from service.json: " +
+                std::to_wstring(knownPid) +
+                L"; terminating its process tree.");
+        cleanup.Add(KillProcessTree(knownPid, true,
+                                    L"OpenCode background service"));
+    }
+    else {
+        EmitLog(L"> No live OpenCode background service is recorded in "
+                L"service.json.");
     }
 
     if (cli.empty()) {
-        EmitVerbose(L"! OpenCode CLI not found; skipping `opencode service` cleanup.");
-        return;
+        EmitLog(L"! OpenCode CLI not found; skipping `opencode service` cleanup.");
+        LogBackgroundServiceState(L"background cleanup end");
+        if (cleanup.survived == 0) {
+            EmitLog(L"+ Background service cleanup verified: no tracked "
+                    L"OpenCode service process remains.");
+        }
+        return cleanup;
     }
 
     const std::wstring restart = OpenCodeServiceCommand(cli, L"restart");
     const std::wstring stop = OpenCodeServiceCommand(cli, L"stop");
 
-    EmitVerbose(L"> Flushing background OpenCode state (opencode service restart)...");
+    EmitLog(L"> Running: " + restart);
     DWORD code = (DWORD)-1;
     std::wstring output;
     RunCommand(restart, &code, &output, 8000);
-    if (code != 0)
-        EmitVerbose(L"! OpenCode service restart returned " +
-                    std::to_wstring(code) + L".");
+    if (code == 0)
+        EmitLog(L"+ opencode service restart completed (exit code 0).");
+    else
+        EmitLog(L"! opencode service restart returned exit code " +
+                std::to_wstring(code) + L".");
+    if (!output.empty()) {
+        EmitLog(L"> opencode service restart output:");
+        EmitCommandOutput(output);
+    }
 
     // Give the fresh service a moment to publish its PID.
     DWORD restartedPid = 0;
@@ -185,28 +317,71 @@ static void StopOpenCodeBackgroundService()
         if (!restartedPid)
             Sleep(100);
     }
+    if (restartedPid) {
+        EmitLog(L"> Background service restarted with PID " +
+                std::to_wstring(restartedPid) + L".");
+        std::wstring command;
+        if (QueryProcessCommandLine(restartedPid, command))
+            EmitLog(L"> Background service command: " + command);
+        else
+            EmitLog(L"> Background service command: (unavailable)");
+    }
+    else {
+        EmitLog(L"! Background service did not publish a live PID after "
+                L"`opencode service restart`.");
+    }
 
-    EmitVerbose(L"> Stopping the OpenCode background service (opencode service stop)...");
+    EmitLog(L"> Running: " + stop);
     code = (DWORD)-1;
     output.clear();
     RunCommand(stop, &code, &output, 8000);
-    if (code != 0)
-        EmitVerbose(L"! OpenCode service stop returned " +
-                    std::to_wstring(code) + L".");
+    if (code == 0)
+        EmitLog(L"+ opencode service stop completed (exit code 0).");
+    else
+        EmitLog(L"! opencode service stop returned exit code " +
+                std::to_wstring(code) + L".");
+    if (!output.empty()) {
+        EmitLog(L"> opencode service stop output:");
+        EmitCommandOutput(output);
+    }
 
     // The service can take a moment to exit after `stop`.
     if (restartedPid) {
         for (int attempt = 0; attempt < 20 && IsProcessAlive(restartedPid); ++attempt)
             Sleep(100);
-        if (IsProcessAlive(restartedPid))
-            KillProcessTree(restartedPid, true, L"OpenCode background service");
+        if (IsProcessAlive(restartedPid)) {
+            EmitLog(L"! Background service PID " +
+                    std::to_wstring(restartedPid) +
+                    L" survived `opencode service stop`; terminating it.");
+            cleanup.Add(KillProcessTree(restartedPid, true,
+                                        L"OpenCode background service"));
+        }
+        else {
+            EmitLog(L"+ Background service PID " +
+                    std::to_wstring(restartedPid) +
+                    L" exited after `opencode service stop`.");
+        }
     }
 
     const DWORD remainingPid = ReadBackgroundServicePid();
-    if (remainingPid)
-        KillProcessTree(remainingPid, true, L"OpenCode background service");
+    if (remainingPid) {
+        EmitLog(L"! service.json still reports a live background service (PID " +
+                std::to_wstring(remainingPid) + L"); terminating it.");
+        cleanup.Add(KillProcessTree(remainingPid, true,
+                                    L"OpenCode background service"));
+    }
 
-    EmitVerbose(L"+ OpenCode background service cleanup complete.");
+    LogBackgroundServiceState(L"background cleanup end");
+    if (cleanup.survived == 0) {
+        EmitLog(L"+ Background service cleanup verified: no tracked OpenCode "
+                L"service process remains.");
+    }
+    else {
+        EmitLog(L"x Background service cleanup incomplete: " +
+                std::to_wstring(cleanup.survived) +
+                L" process(es) survived.");
+    }
+    return cleanup;
 }
 
 static bool QueryProcessImagePath(DWORD pid, std::wstring& path)

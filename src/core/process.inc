@@ -2,7 +2,28 @@
 // Process execution
 // ---------------------------------------------------------------------------
 
-static int KillProcessTree(DWORD rootPid, bool includeRoot, const wchar_t* reason);
+static bool IsProcessAlive(DWORD pid);
+static bool QueryProcessImagePath(DWORD pid, std::wstring& path);
+
+struct ProcessCleanupResult
+{
+    int initial = 0;
+    int terminated = 0;
+    int survived = 0;
+    std::vector<std::wstring> survivors;
+
+    void Add(const ProcessCleanupResult& other)
+    {
+        initial += other.initial;
+        terminated += other.terminated;
+        survived += other.survived;
+        survivors.insert(survivors.end(), other.survivors.begin(),
+                         other.survivors.end());
+    }
+};
+
+static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
+                                            const wchar_t* reason);
 
 static bool RunCommand(const std::wstring& commandLine, DWORD* exitCode,
                        std::wstring* output, DWORD timeoutMs = 300000)
@@ -127,14 +148,39 @@ static bool RunCommand(const std::wstring& commandLine, DWORD* exitCode,
 }
 
 // ---------------------------------------------------------------------------
-// Process tree termination
+// Process tree inspection and termination
 // ---------------------------------------------------------------------------
+//
+// The launcher logs the whole tree it is about to stop, including each child's
+// start command line, and verifies every termination. This matters because a
+// detached background service can escape the job object: the log must show
+// what was found and whether it is really gone.
 
 struct ProcessSnapshotEntry
 {
     DWORD pid = 0;
     DWORD parentPid = 0;
     std::wstring image;
+};
+
+struct ProcessTreeEntry
+{
+    DWORD pid = 0;
+    DWORD parentPid = 0;
+    std::wstring image;
+    std::wstring path;
+    std::wstring commandLine;
+    int depth = 0;
+};
+
+typedef LONG (NTAPI *NtQueryInformationProcessFn)(HANDLE, ULONG, PVOID, ULONG,
+                                                  PULONG);
+
+struct ProcessCommandLineInfo
+{
+    USHORT Length;
+    USHORT MaximumLength;
+    PWSTR Buffer;
 };
 
 static std::vector<ProcessSnapshotEntry> SnapshotProcesses()
@@ -159,99 +205,299 @@ static std::vector<ProcessSnapshotEntry> SnapshotProcesses()
     return entries;
 }
 
-static std::vector<DWORD> CollectProcessTree(
-    const std::vector<ProcessSnapshotEntry>& entries, DWORD rootPid, bool includeRoot)
+// NtQueryInformationProcess(ProcessCommandLineInformation) is the only way to
+// read another process's command line without WMI. It needs only
+// PROCESS_QUERY_LIMITED_INFORMATION, so it works for normal same-user children.
+static bool QueryProcessCommandLine(DWORD pid, std::wstring& commandLine)
 {
-    std::vector<DWORD> tree;
+    commandLine.clear();
+    if (!pid)
+        return false;
+
+    static NtQueryInformationProcessFn query = []() -> NtQueryInformationProcessFn {
+        HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+        if (!ntdll)
+            return nullptr;
+        return (NtQueryInformationProcessFn)GetProcAddress(
+            ntdll, "NtQueryInformationProcess");
+    }();
+    if (!query)
+        return false;
+
+    HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+    if (!process)
+        return false;
+
+    // 60 = ProcessCommandLineInformation (Windows 8.1 and later).
+    ULONG size = 0;
+    query(process, 60, nullptr, 0, &size);
+    if (size == 0) {
+        CloseHandle(process);
+        return false;
+    }
+
+    std::vector<BYTE> buffer(size + sizeof(wchar_t) * 2);
+    ULONG returned = 0;
+    const LONG status = query(process, 60, buffer.data(),
+                              (ULONG)buffer.size(), &returned);
+    CloseHandle(process);
+    if (status < 0)
+        return false;
+
+    auto* info = reinterpret_cast<ProcessCommandLineInfo*>(buffer.data());
+    if (!info->Buffer || info->Length == 0)
+        return false;
+
+    commandLine.assign(info->Buffer, info->Length / sizeof(wchar_t));
+    return true;
+}
+
+// Builds the live descendant list in breadth-first order, so the log can indent
+// children under their parent. The root is included only when it still exists.
+static std::vector<ProcessTreeEntry> SnapshotProcessTree(DWORD rootPid,
+                                                         bool includeRoot)
+{
+    std::vector<ProcessTreeEntry> tree;
     if (!rootPid)
         return tree;
 
-    std::vector<DWORD> pending;
-    if (includeRoot) {
-        pending.push_back(rootPid);
+    const std::vector<ProcessSnapshotEntry> snapshot = SnapshotProcesses();
+
+    struct PendingProcess
+    {
+        DWORD pid = 0;
+        int depth = 0;
+    };
+
+    bool rootExists = false;
+    for (const auto& entry : snapshot) {
+        if (entry.pid == rootPid) {
+            rootExists = true;
+            break;
+        }
+    }
+
+    std::vector<PendingProcess> pending;
+    if (includeRoot && rootExists) {
+        pending.push_back({rootPid, 0});
     }
     else {
-        for (const auto& entry : entries) {
+        for (const auto& entry : snapshot) {
             if (entry.parentPid == rootPid)
-                pending.push_back(entry.pid);
+                pending.push_back({entry.pid, 1});
         }
     }
 
     for (size_t i = 0; i < pending.size(); ++i) {
-        const DWORD pid = pending[i];
+        const DWORD pid = pending[i].pid;
         if (!pid || pid == GetCurrentProcessId())
             continue;
-        if (std::find(tree.begin(), tree.end(), pid) != tree.end())
+
+        bool seen = false;
+        for (const auto& item : tree) {
+            if (item.pid == pid) {
+                seen = true;
+                break;
+            }
+        }
+        if (seen)
             continue;
-        tree.push_back(pid);
-        for (const auto& entry : entries) {
+
+        ProcessTreeEntry item;
+        item.pid = pid;
+        item.depth = pending[i].depth;
+        for (const auto& entry : snapshot) {
+            if (entry.pid == pid) {
+                item.parentPid = entry.parentPid;
+                item.image = entry.image;
+                break;
+            }
+        }
+
+        std::wstring path;
+        if (QueryProcessImagePath(pid, path) && !path.empty())
+            item.path = path;
+        else
+            item.path = item.image;
+
+        QueryProcessCommandLine(pid, item.commandLine);
+        tree.push_back(std::move(item));
+
+        for (const auto& entry : snapshot) {
             if (entry.parentPid == pid)
-                pending.push_back(entry.pid);
+                pending.push_back({entry.pid, pending[i].depth + 1});
         }
     }
+
     return tree;
 }
 
-static bool TerminateProcessPid(DWORD pid, const std::wstring& image)
+static std::wstring ProcessDisplayName(const ProcessTreeEntry& entry)
 {
-    if (!pid || pid == GetCurrentProcessId())
-        return false;
+    std::wstring text = entry.image.empty() ? L"process" : entry.image;
+    text += L" (PID " + std::to_wstring(entry.pid);
+    if (entry.parentPid)
+        text += L", parent " + std::to_wstring(entry.parentPid);
+    text += L")";
+    return text;
+}
 
-    HANDLE process = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
-    if (!process)
-        return false;
+static std::wstring ProcessCommandText(const ProcessTreeEntry& entry)
+{
+    if (!entry.commandLine.empty())
+        return L"command: " + entry.commandLine;
+    if (!entry.path.empty())
+        return L"image: " + entry.path + L" (command line unavailable)";
+    return L"(command line unavailable)";
+}
 
-    const BOOL terminated = TerminateProcess(process, 1);
-    if (terminated)
-        WaitForSingleObject(process, 1000);
-    CloseHandle(process);
-
-    if (terminated) {
-        EmitVerbose(L"+ Terminated " + (image.empty() ? L"process" : image) +
-                    L" (PID " + std::to_wstring(pid) + L").");
+static void LogProcessTree(const wchar_t* label, DWORD rootPid, bool includeRoot,
+                           const std::vector<ProcessTreeEntry>& tree)
+{
+    const wchar_t* name = (label && *label) ? label : L"process";
+    if (tree.empty()) {
+        EmitLog(std::wstring(L"> No live ") + name +
+                L" processes found under PID " + std::to_wstring(rootPid) + L".");
+        return;
     }
-    return terminated != FALSE;
+
+    EmitLog(std::wstring(L"> ") + name + L" process tree (root PID " +
+            std::to_wstring(rootPid) + L"; " + std::to_wstring(tree.size()) +
+            L" live process(es)):");
+
+    for (const auto& entry : tree) {
+        const int depth = includeRoot ? entry.depth
+                                      : (entry.depth > 0 ? entry.depth - 1 : 0);
+        EmitLog(L"    " + std::wstring((size_t)depth * 2, L' ') + L"- " +
+                ProcessDisplayName(entry) + L" | " + ProcessCommandText(entry));
+    }
 }
 
 // Terminates every live descendant of rootPid (and optionally rootPid itself).
 // Repeats a few times so children spawned while the tree is being torn down are
-// caught too. This covers processes that escaped the job object, for example a
-// background service that detached itself from the app.
-static int KillProcessTree(DWORD rootPid, bool includeRoot, const wchar_t* reason)
+// caught too. Each termination is verified against the process handle, and a
+// final fresh snapshot reports anything that survived.
+static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
+                                            const wchar_t* reason)
 {
+    ProcessCleanupResult result;
     if (!rootPid)
-        return 0;
+        return result;
 
-    int killed = 0;
+    const wchar_t* label = (reason && *reason) ? reason : L"process";
+    EmitLog(std::wstring(L"> Preparing to terminate the ") + label +
+            L" process tree (root PID " + std::to_wstring(rootPid) + L")...");
+
+    std::vector<DWORD> terminatedPids;
+    bool loggedTree = false;
+
     for (int pass = 0; pass < 3; ++pass) {
-        const std::vector<ProcessSnapshotEntry> entries = SnapshotProcesses();
-        const std::vector<DWORD> tree = CollectProcessTree(entries, rootPid, includeRoot);
-        if (tree.empty())
+        const std::vector<ProcessTreeEntry> tree =
+            SnapshotProcessTree(rootPid, includeRoot);
+        if (tree.empty()) {
+            if (!loggedTree) {
+                EmitLog(std::wstring(L"> No live ") + label +
+                        L" process found under PID " + std::to_wstring(rootPid) +
+                        L".");
+            }
             break;
+        }
 
-        // Deepest processes first so parents cannot respawn children.
+        if (!loggedTree) {
+            result.initial = (int)tree.size();
+            LogProcessTree(label, rootPid, includeRoot, tree);
+            loggedTree = true;
+        }
+        else {
+            EmitLog(std::wstring(L"! ") + label + L" cleanup pass " +
+                    std::to_wstring(pass + 1) + L": " +
+                    std::to_wstring(tree.size()) +
+                    L" process(es) still alive; retrying.");
+            LogProcessTree(label, rootPid, includeRoot, tree);
+        }
+
+        // Deepest processes first so a parent cannot respawn children while we
+        // are still walking the tree.
         for (auto it = tree.rbegin(); it != tree.rend(); ++it) {
-            std::wstring image = L"process";
-            for (const auto& entry : entries) {
-                if (entry.pid == *it) {
-                    image = entry.image;
-                    break;
+            const ProcessTreeEntry& entry = *it;
+
+            if (!IsProcessAlive(entry.pid)) {
+                EmitLog(L"+ " + ProcessDisplayName(entry) + L" already exited.");
+                continue;
+            }
+
+            HANDLE process = OpenProcess(
+                PROCESS_TERMINATE | SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION,
+                FALSE, entry.pid);
+            if (!process) {
+                const DWORD error = GetLastError();
+                EmitLog(L"! Could not open " + ProcessDisplayName(entry) +
+                        L" for termination (error " + std::to_wstring(error) +
+                        L"); process is still running.");
+                continue;
+            }
+
+            const BOOL terminated = TerminateProcess(process, 1);
+            const DWORD terminateError = terminated ? 0 : GetLastError();
+            if (terminated)
+                WaitForSingleObject(process, 2000);
+
+            DWORD code = 0;
+            const bool alive = WaitForSingleObject(process, 0) == WAIT_TIMEOUT &&
+                               GetExitCodeProcess(process, &code) &&
+                               code == STILL_ACTIVE;
+            if (!alive) {
+                if (terminated) {
+                    EmitLog(L"+ Terminated " + ProcessDisplayName(entry) +
+                            L"; verified gone.");
+                }
+                else {
+                    EmitLog(L"+ " + ProcessDisplayName(entry) +
+                            L" exited before termination completed.");
+                }
+                if (std::find(terminatedPids.begin(), terminatedPids.end(),
+                              entry.pid) == terminatedPids.end()) {
+                    terminatedPids.push_back(entry.pid);
                 }
             }
-            if (TerminateProcessPid(*it, image))
-                ++killed;
+            else {
+                EmitLog(L"! Failed to terminate " + ProcessDisplayName(entry) +
+                        L" (TerminateProcess error " +
+                        std::to_wstring(terminateError) +
+                        L"); process is still running.");
+            }
+
+            CloseHandle(process);
         }
 
         if (pass < 2)
-            Sleep(150);
+            Sleep(200);
     }
 
-    if (killed > 0) {
-        EmitVerbose(L"+ Killed " + std::to_wstring(killed) + L" " +
-                    (reason ? reason : L"process") + L" process(es) under PID " +
-                    std::to_wstring(rootPid) + L".");
+    const std::vector<ProcessTreeEntry> remaining =
+        SnapshotProcessTree(rootPid, includeRoot);
+    result.terminated = (int)terminatedPids.size();
+    result.survived = (int)remaining.size();
+
+    if (remaining.empty()) {
+        EmitLog(std::wstring(L"+ Process tree cleanup verified: no ") + label +
+                L" process remains under PID " + std::to_wstring(rootPid) +
+                L" (" + std::to_wstring(result.terminated) + L" terminated).");
     }
-    return killed;
+    else {
+        EmitLog(std::wstring(L"x Process tree cleanup incomplete for ") + label +
+                L" (root PID " + std::to_wstring(rootPid) + L"): " +
+                std::to_wstring(remaining.size()) +
+                L" process(es) still alive after " +
+                std::to_wstring(result.terminated) + L" termination(s):");
+        for (const auto& entry : remaining) {
+            EmitLog(L"x   - " + ProcessDisplayName(entry) + L" | " +
+                    ProcessCommandText(entry));
+            result.survivors.push_back(ProcessDisplayName(entry));
+        }
+    }
+
+    return result;
 }
 
 static void EmitCommandOutput(const std::wstring& text)

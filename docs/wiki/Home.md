@@ -38,7 +38,8 @@ restarting the app.
   keys, passwords and proxy credentials redacted.
 * **Clean stop** — Stop, closing the launcher, or OpenCode exiting itself kills
   the full OpenCode process tree and stops the background service, so nothing is
-  left running.
+  left running. The log lists every child with its start command line and says
+  whether each termination was verified.
 
 ## Quick start
 

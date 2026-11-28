@@ -44,8 +44,81 @@ static std::wstring ProcessStatText(DWORD pid)
     return text.empty() ? L"n/a" : text;
 }
 
+struct TrackedAppProcess
+{
+    DWORD pid = 0;
+    std::wstring image;
+};
+
+static std::vector<TrackedAppProcess> g_trackedAppProcesses;
+static DWORD g_trackedAppRoot = 0;
+static ULONGLONG g_trackedAppLastTick = 0;
+
+// Logs every child that appears under the managed app, with its full start
+// command line, and every child that exits. The tree is sampled every two
+// seconds so short-lived helpers are still visible, while unchanged processes
+// produce no output.
+static void TrackAppProcessTree()
+{
+    const DWORD root = g_appPid;
+    if (!g_appRunning.load() || !root) {
+        g_trackedAppProcesses.clear();
+        g_trackedAppRoot = 0;
+        g_trackedAppLastTick = 0;
+        return;
+    }
+
+    const ULONGLONG now = GetTickCount64();
+    if (g_trackedAppLastTick && now - g_trackedAppLastTick < 2000)
+        return;
+    g_trackedAppLastTick = now;
+
+    if (root != g_trackedAppRoot) {
+        g_trackedAppProcesses.clear();
+        g_trackedAppRoot = root;
+        EmitLog(L"> Tracking the OpenCode child process tree (root PID " +
+                std::to_wstring(root) + L").");
+    }
+
+    const std::vector<ProcessTreeEntry> tree = SnapshotProcessTree(root, false);
+
+    for (const auto& entry : tree) {
+        bool known = false;
+        for (const auto& tracked : g_trackedAppProcesses) {
+            if (tracked.pid == entry.pid) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) {
+            EmitLog(L"> Child process started: " + ProcessDisplayName(entry) +
+                    L" | " + ProcessCommandText(entry));
+        }
+    }
+
+    for (const auto& tracked : g_trackedAppProcesses) {
+        bool present = false;
+        for (const auto& entry : tree) {
+            if (entry.pid == tracked.pid) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) {
+            EmitLog(L"+ Child process exited: " + tracked.image + L" (PID " +
+                    std::to_wstring(tracked.pid) + L").");
+        }
+    }
+
+    g_trackedAppProcesses.clear();
+    for (const auto& entry : tree)
+        g_trackedAppProcesses.push_back({entry.pid, entry.image});
+}
+
 static void LogHeartbeatTick()
 {
+    TrackAppProcessTree();
+
     const bool active = g_appRunning.load() || g_wireProxyRunning.load() ||
                         g_pacListen != INVALID_SOCKET;
     if (!active) {
@@ -92,6 +165,8 @@ static void LogHeartbeatTick()
                    ? std::wstring(L"alive (pid ") + std::to_wstring(g_appPid) +
                          L", " + ProcessStatText(g_appPid) + L")"
                    : std::wstring(L"stopped")) +
+              L", app_tree=" + std::to_wstring(g_trackedAppProcesses.size()) +
+              L" child(ren)" +
               L", log_lines=" + std::to_wstring(g_logWritten.load()) +
               L", queue=" + std::to_wstring(g_logQueueDepth.load()) + L".");
 

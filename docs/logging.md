@@ -112,7 +112,8 @@ per-start archive (`YYYY-MM-DD_HH-MM-SS.log`) is unchanged.
 | main.cpp | `EnsureOpenCode` / `EnsureOpenCodeCli` | INFO/ERROR | detection order, missing app, install prompt decision, winget/npm result, decline |
 | main.cpp | `InstallPackageWithWinget` | INFO/DEBUG | winget id, command, exit code, timeout |
 | main.cpp | `LaunchCliApp` | INFO/DEBUG | command, working directory, creation flags, env size, PID, new terminal |
-| main.cpp | `StopDesktopApp` / `CheckDesktopAppState` | INFO/DEBUG | CLI job termination, natural exit, stopped status |
+| main.cpp | `StopDesktopApp` / `CheckDesktopAppState` | INFO/WARN/ERROR | full child tree with command lines, per-process termination result, background service PID/state, survivors |
+| main.cpp | `TrackAppProcessTree` | INFO | every child that starts or exits while the app runs, with its command line |
 | main.cpp | `MaybeAutoRotate` / `RequestChangeIp` | INFO/DEBUG | schedule start, automatic 10-minute trigger, manual Change IP |
 | main.cpp | `RunLoggingSelfTest` | — | offline tests for redaction, levels, rotation, fallback |
 
@@ -200,14 +201,48 @@ native MessageBox and is not logged.
 If winget is missing or fails, the same run logs `! Trying npm instead...` and
 `> Installing OpenCode CLI with npm...`, then re-detects.
 
-### e. CLI stop and close cleanup
+### e. Stop cleanup with a verified process tree
+
+Stop, launcher close and a self-exiting app all use the same path. Before
+killing anything, the launcher writes the complete child tree with each start
+command line, then reports the result for every PID:
 
 ```
 2026-11-27T16:37:17.581+07:00 [INFO ] > [s=353907] [tid=640] [launcher.OnStop] [run=r1] Stop requested from the UI.
-2026-11-27T16:37:17.581+07:00 [INFO ] > [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Stopping OpenCode CLI (graceful, PID 1540)...
-2026-11-27T16:37:17.608+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] OpenCode CLI stopped and its job object closed.
-2026-11-27T16:37:17.608+07:00 [INFO ] > [s=353907] [tid=640] [launcher.OnStop] [run=r1] OpenCode CLI stopped. Press Start to run it again.
-2026-11-27T16:37:17.608+07:00 [INFO ] > [s=353907] [tid=640] [launcher.OnStop] [run=r1] Status: OpenCode CLI stopped.
+2026-11-27T16:37:17.581+07:00 [INFO ] > [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Stopping OpenCode Desktop (graceful, PID 13176)...
+2026-11-27T16:37:17.582+07:00 [INFO ] > [s=353907] [tid=640] [launcher.LogBackgroundServiceState] [run=r1] Background service state (before stop): pid=1540, version=2.2.7, url=http://127.0.0.1:28894; process is running (opencode-cli.exe)
+2026-11-27T16:37:17.583+07:00 [INFO ] > [s=353907] [tid=640] [launcher.LogBackgroundServiceState] [run=r1] Background service command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe" serve --service
+2026-11-27T16:37:17.584+07:00 [INFO ] > [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Preparing to terminate the OpenCode Desktop process tree (root PID 13176)...
+2026-11-27T16:37:17.585+07:00 [INFO ] > [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] OpenCode Desktop process tree (root PID 13176; 4 live process(es)):
+2026-11-27T16:37:17.585+07:00 [INFO ] - [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1]     - OpenCode.exe (PID 13176, parent 9004) | command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe" --proxy-pac-url="http://127.0.0.1:49335/proxy.pac"
+2026-11-27T16:37:17.585+07:00 [INFO ] - [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1]       - OpenCode.exe (PID 13180, parent 13176) | command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe" --type=renderer --user-data-dir="C:\Users\me\AppData\Roaming\ai.opencode.desktop"
+2026-11-27T16:37:17.585+07:00 [INFO ] - [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1]       - opencode-cli.exe (PID 1540, parent 13176) | command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe" serve --service
+2026-11-27T16:37:17.701+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Terminated opencode-cli.exe (PID 1540, parent 13176); verified gone.
+2026-11-27T16:37:17.702+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Terminated OpenCode.exe (PID 13180, parent 13176); verified gone.
+2026-11-27T16:37:17.705+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Terminated OpenCode.exe (PID 13176, parent 9004); verified gone.
+2026-11-27T16:37:17.706+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Process tree cleanup verified: no OpenCode Desktop process remains under PID 13176 (3 terminated).
+2026-11-27T16:37:17.706+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Terminated the app job object; any remaining job processes were killed.
+2026-11-27T16:37:18.214+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopOpenCodeBackgroundService] [run=r1] Background service cleanup verified: no tracked OpenCode service process remains.
+2026-11-27T16:37:18.215+07:00 [INFO ] + [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Cleanup summary: 3 process(es) terminated, 0 still running.
+2026-11-27T16:37:18.215+07:00 [INFO ] + [s=353907] [tid=640] [launcher.OnStop] [run=r1] OpenCode Desktop stopped; 3 process(es) terminated, none left running.
+```
+
+If a PID cannot be terminated, the log says so instead of claiming success:
+
+```
+2026-11-27T16:37:17.701+07:00 [WARN ] ! [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Failed to terminate opencode-cli.exe (PID 1540, parent 13176) (TerminateProcess error 5); process is still running.
+2026-11-27T16:37:17.903+07:00 [ERROR] x [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Process tree cleanup incomplete for OpenCode Desktop (root PID 13176): 1 process(es) still alive after 2 termination(s):
+2026-11-27T16:37:17.903+07:00 [ERROR] x [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1]   - opencode-cli.exe (PID 1540, parent 13176) | command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\resources\opencode-cli.exe" serve --service
+2026-11-27T16:37:17.903+07:00 [ERROR] x [s=353907] [tid=640] [launcher.StopDesktopApp] [run=r1] Cleanup summary: 2 process(es) terminated, 1 still running. See the survivor lines above.
+```
+
+While the app runs, every child that appears is logged once with its command
+line, and its exit is logged too:
+
+```
+2026-11-27T16:36:31.104+07:00 [INFO ] > [s=353907] [tid=1204] [launcher.TrackAppProcessTree] [run=r1] Tracking the OpenCode child process tree (root PID 13176).
+2026-11-27T16:36:31.104+07:00 [INFO ] > [s=353907] [tid=1204] [launcher.TrackAppProcessTree] [run=r1] Child process started: OpenCode.exe (PID 13180, parent 13176) | command: "C:\Users\me\AppData\Local\Programs\ai.opencode.desktop\OpenCode.exe" --type=renderer ...
+2026-11-27T16:36:33.105+07:00 [INFO ] + [s=353907] [tid=1204] [launcher.TrackAppProcessTree] [run=r1] Child process exited: OpenCode.exe (PID 13180).
 ```
 
 Closing the launcher logs `Cleanup state: app=cli …`, then
@@ -220,7 +255,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 ```
 2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode Launcher
 2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode with five routes: Cloudflare IPv4/IPv6, WireGuard IPv4/IPv6, BYOP.
-2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Launcher version: 0.1.2.0; build: Nov 28 2026 09:00:00; runtime: MSVC C++ (1952).
+2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Launcher version: 0.1.3.0; build: Nov 28 2026 09:00:00; runtime: MSVC C++ (1952).
 2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Operating system: 10.0 build 26100; architecture: x64; uptime: 2 m 14.220 s.
 2026-11-27T13:36:20.014+07:00 [DEBUG] ~ [s=8c1d42] [tid=1204] [session.LogSessionHeader] Adapter: Ethernet; IPv4 addresses=1, IPv6 addresses=1, gateways=1, DNS servers=2.
 2026-11-27T13:36:20.104+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.ResolveLogging] Log level: file=TRACE (source: settings [general] verbose=true); panel=INFO (source: default (INFO)); format=structured.

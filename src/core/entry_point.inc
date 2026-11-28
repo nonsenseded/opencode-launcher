@@ -206,10 +206,15 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
         DispatchMessageW(&msg);
     }
 
-    g_closing.store(true);
     StopDesktopApp(false);
     StopWireGuardProxy();
     StopByopRelay();
+
+    if (!g_logShutdown.load()) {
+        LogFinalSummary(L"message loop exited", (int)msg.wParam);
+        LogShutdown();
+    }
+    g_closing.store(true);
 
     if (g_buttonFont) DeleteObject(g_buttonFont);
     if (g_statusFont) DeleteObject(g_statusFont);
