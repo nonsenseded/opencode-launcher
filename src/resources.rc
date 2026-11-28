@@ -1,0 +1,62 @@
+// Resources for OpenCode Launcher.
+//
+// wireproxy.exe is built from source by build.bat into bin\wireproxy\ (or a
+// prebuilt binary is used as-is) and then embedded here, so WireGuard mode
+// works offline without a download. It is extracted to .\runtime only while
+// the launcher is running.
+//
+// The desktop app ships its own UI and fonts, so there is no console font
+// resource any more.
+
+#define IDR_WIREPROXY 102
+
+#include <windows.h>
+#include <winver.h>
+#include "resource_ids.h"
+
+IDR_WIREPROXY RCDATA "../bin/wireproxy/wireproxy.exe"
+
+IDD_IMPORT_CONFIG DIALOGEX 0, 0, 380, 260
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Import provider config"
+FONT 10, "Segoe UI"
+BEGIN
+    LTEXT "Provider:", -1, 10, 10, 40, 10
+    COMBOBOX IDC_IMPORT_PROVIDER, 52, 8, 100, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "File name:", -1, 170, 10, 42, 10
+    EDITTEXT IDC_IMPORT_NAME, 214, 8, 156, 14, ES_AUTOHSCROLL
+    LTEXT "Routed block (optional):", -1, 10, 30, 90, 10
+    EDITTEXT IDC_IMPORT_BLOCK, 104, 28, 266, 14, ES_AUTOHSCROLL
+    LTEXT "Paste the whole WireGuard config:", -1, 10, 48, 200, 10
+    EDITTEXT IDC_IMPORT_CONFIG_EDIT, 10, 64, 360, 136, ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP
+    CONTROL "...", IDC_IMPORT_LOAD, "BUTTON", WS_TABSTOP | BS_OWNERDRAW, 326, 46, 44, 14
+    LTEXT "", IDC_IMPORT_HINT, 10, 204, 360, 24
+    CONTROL "Import", IDOK, "BUTTON", WS_TABSTOP | BS_OWNERDRAW, 262, 236, 50, 16
+    CONTROL "Cancel", IDCANCEL, "BUTTON", WS_TABSTOP | BS_OWNERDRAW, 320, 236, 50, 16
+END
+
+1 VERSIONINFO
+ FILEVERSION 1,0,0,0
+ PRODUCTVERSION 1,0,0,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "OpenCode Launcher"
+      VALUE "FileDescription", "OpenCode Launcher"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "InternalName", "OpenCodeLauncher"
+      VALUE "OriginalFilename", "OpenCodeLauncher.exe"
+      VALUE "ProductName", "OpenCode Launcher"
+      VALUE "ProductVersion", "1.0.0.0"
+      VALUE "LegalCopyright", "OpenCode Launcher"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

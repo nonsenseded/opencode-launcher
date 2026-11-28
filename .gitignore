@@ -1,0 +1,16 @@
+# Build output (the embedded wireproxy binary in bin/wireproxy is tracked)
+/obj/
+/bin/x64/
+*.pdb
+
+# Local runtime state
+/runtime/
+/log/
+*.ini
+*.log
+
+# Editor / Visual Studio
+.vs/
+*.user
+*.suo
+*.bak
