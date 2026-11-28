@@ -69,7 +69,8 @@ The repository tracks these entries on `main`:
 
 | Path | Tracked | Purpose |
 | --- | --- | --- |
-| `src\main.cpp` | Yes | ~12,044 lines: entire launcher (Win32 UI, logging, settings, routes, WireGuard, WARP, BYOP relay, PAC server, process management, `--self-test`). Nearly all code edits land here. |
+| `src\main.cpp` | Yes | ~169-line orchestrator: Win32/CRT includes, resource IDs, lib pragmas, then the functional fragments in their original order. Keep the include order unchanged. |
+| `src\*.inc` | Yes | 23 functional fragments in `core\`, `logging\`, `network\`, `wireguard\`, `byop\`, `app\`, `settings\`, `ui\`. Part of the single translation unit, not separately compiled. See `src\README.md`. |
 | `src\resources.rc` | Yes | Embeds `../bin/wireproxy/wireproxy.exe` as `IDR_WIREPROXY` (`RCDATA` 102), defines modal dialog `IDD_IMPORT_CONFIG`, and holds `VERSIONINFO` (currently `0.1.0.0`). |
 | `src\resource_ids.h` | Yes | Shared dialog/control IDs (`IDD_IMPORT_CONFIG`, `IDC_IMPORT_*`) used by `main.cpp` and `resources.rc`. |
 | `src\OpenCodeLauncher.manifest` | Yes | Win32 manifest: `version="0.1.0.0"` (keep in sync with `resources.rc`), Common Controls v6, OS compatibility GUIDs, `PerMonitorV2` DPI awareness. |
@@ -181,8 +182,10 @@ exiting.)
 
 ## 4. `src\main.cpp` Section & Code Map
 
-`src\main.cpp` is ~12,044 lines organized into 21 top-level sections. Use these
-line ranges (approximate after edits) to navigate directly:
+The line ranges below refer to the historical monolithic `src\main.cpp`. The
+code is now split into 23 functional `.inc` fragments included by a thin
+`src\main.cpp`; see `src\README.md` for the current file map. The responsibilities
+and key symbols below are still accurate.
 
 | Section | Lines | Responsibilities | Key Symbols |
 | --- | --- | --- | --- |
@@ -682,9 +685,9 @@ Do **not** break any of these:
 - **Unicode Win32 only:** Use `*W` APIs, `std::wstring`, `L"..."` literals, and
   `WideToUtf8` / `BytesToWide` at socket/file boundaries.
 - **UTF-8 source encoding:** `OpenCodeLauncher.vcxproj` compiles with `/utf-8`.
-  Preserve UTF-8 encoding when editing `src\main.cpp` (contains `·` separator in
-  IP display strings).
-- **Forward declarations in single-TU file:** `SaveSettings()` is
+  Preserve UTF-8 encoding when editing any `src\*.inc` fragment (they contain the
+  `·` separator in IP display strings).
+- **Forward declarations in single-TU fragments:** `SaveSettings()` is
   forward-declared right above `RunPipeline()`, `RestoreDesktopCliVersion()` and
   `StopPacServer()` above `StopDesktopApp()`, and dark-theme button helpers
   above `ImportConfigDlgProc()`. Keep forward declarations intact if reordering

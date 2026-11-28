@@ -83,6 +83,10 @@ per-start archive (`YYYY-MM-DD_HH-MM-SS.log`) is unchanged.
 
 ## 3. Where logging was added or changed
 
+> The `File` column says `main.cpp` for the historical monolithic source. These
+> functions now live in the fragments listed in `src/README.md` (still one
+> translation unit).
+
 | File | Function / area | Level | What is logged |
 | --- | --- | --- | --- |
 | main.cpp | `LogAt` / `FormatStructuredLine` | all | single emit path, level filter, session/tid/module/run/op fields |
