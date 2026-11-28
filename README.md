@@ -90,3 +90,6 @@ BYOP relay and the dark UI.
 
 No top-level licence is included; treat this as a personal fork and check the
 rights of each upstream component before redistributing.
+
+Contributors (including AI agents): see [AGENTS.md](AGENTS.md) for the code map,
+build commands and invariants.
