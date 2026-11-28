@@ -572,6 +572,7 @@ static void CheckDesktopAppState()
         }
         g_appRunning.store(false);
         StopPacServer();
+        RestartOpenCodeServiceAsync();
 
         std::wstring line = L"[OpenCode CLI exited";
         if (code)
@@ -626,6 +627,7 @@ static void CheckDesktopAppState()
     g_appRunning.store(false);
 
     StopPacServer();
+    RestartOpenCodeServiceAsync();
     if (!exitedPath.empty())
         RestoreDesktopCliVersion(exitedPath);
 

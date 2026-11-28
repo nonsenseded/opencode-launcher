@@ -20,6 +20,8 @@ static BOOL CALLBACK CloseAppWindowProc(HWND hwnd, LPARAM param)
 
 static void RestoreDesktopCliVersion(const std::wstring& exe);
 static void StopPacServer();
+static std::wstring DetectOpenCodeCli();
+static void RestartOpenCodeServiceAsync();
 
 static void StopDesktopApp(bool graceful)
 {
@@ -69,6 +71,49 @@ static void StopDesktopApp(bool graceful)
     if (!cli && !exePath.empty())
         RestoreDesktopCliVersion(exePath);
     EmitVerbose(std::wstring(L"+ ") + appName + L" stopped and its job object closed.");
+    RestartOpenCodeServiceAsync();
+}
+
+// Hotfix: whenever OpenCode is stopped (Stop button, launcher close, or the app
+// exiting by itself) ask the CLI service to restart. That flushes any background
+// OpenCode process/state left behind by the managed run. Runs on a detached
+// thread so the UI thread is never blocked by the subprocess.
+static void RestartOpenCodeServiceAsync()
+{
+    std::wstring cli;
+    {
+        std::lock_guard<std::mutex> lock(g_appStateMutex);
+        cli = g_cliPath;
+    }
+    if (cli.empty())
+        cli = DetectOpenCodeCli();
+    if (cli.empty()) {
+        EmitVerbose(L"! OpenCode CLI not found; skipping `opencode service restart`.");
+        return;
+    }
+
+    std::wstring command;
+    if (EndsWithNoCase(cli, L".cmd") || EndsWithNoCase(cli, L".bat")) {
+        std::wstring comspec = GetEnv(L"ComSpec");
+        if (comspec.empty())
+            comspec = L"cmd.exe";
+        command = L"\"" + comspec + L"\" /d /s /c \"\"" + cli + L"\" service restart\"";
+    }
+    else {
+        command = L"\"" + cli + L"\" service restart";
+    }
+
+    EmitVerbose(L"> Clearing background OpenCode state (opencode service restart)...");
+    std::thread([command]() {
+        DWORD code = (DWORD)-1;
+        std::wstring output;
+        const bool ok = RunCommand(command, &code, &output, 20000);
+        if (ok && code == 0)
+            EmitVerbose(L"+ OpenCode service restart completed.");
+        else
+            EmitVerbose(L"! OpenCode service restart failed (exit code " +
+                        std::to_wstring(code) + L").");
+    }).detach();
 }
 
 static bool QueryProcessImagePath(DWORD pid, std::wstring& path)

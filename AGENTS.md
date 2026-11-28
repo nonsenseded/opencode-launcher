@@ -71,9 +71,9 @@ The repository tracks these entries on `main`:
 | --- | --- | --- |
 | `src\main.cpp` | Yes | ~169-line orchestrator: Win32/CRT includes, resource IDs, lib pragmas, then the functional fragments in their original order. Keep the include order unchanged. |
 | `src\*.inc` | Yes | 23 functional fragments in `core\`, `logging\`, `network\`, `wireguard\`, `byop\`, `app\`, `settings\`, `ui\`. Part of the single translation unit, not separately compiled. See `src\README.md`. |
-| `src\resources.rc` | Yes | Embeds `../bin/wireproxy/wireproxy.exe` as `IDR_WIREPROXY` (`RCDATA` 102), defines modal dialog `IDD_IMPORT_CONFIG`, and holds `VERSIONINFO` (currently `0.1.0.0`). |
+| `src\resources.rc` | Yes | Embeds `../bin/wireproxy/wireproxy.exe` as `IDR_WIREPROXY` (`RCDATA` 102), defines modal dialog `IDD_IMPORT_CONFIG`, and holds `VERSIONINFO` (currently `0.1.1.0`). |
 | `src\resource_ids.h` | Yes | Shared dialog/control IDs (`IDD_IMPORT_CONFIG`, `IDC_IMPORT_*`) used by `main.cpp` and `resources.rc`. |
-| `src\OpenCodeLauncher.manifest` | Yes | Win32 manifest: `version="0.1.0.0"` (keep in sync with `resources.rc`), Common Controls v6, OS compatibility GUIDs, `PerMonitorV2` DPI awareness. |
+| `src\OpenCodeLauncher.manifest` | Yes | Win32 manifest: `version="0.1.1.0"` (keep in sync with `resources.rc`), Common Controls v6, OS compatibility GUIDs, `PerMonitorV2` DPI awareness. |
 | `OpenCodeLauncher.vcxproj` | Yes | MSBuild `Debug\|x64` and `Release\|x64` C++17 project (`/W4`, `/SDL`, `/MT`, `/utf-8`, default toolset `v145`). |
 | `build.bat` | Yes | End-to-end build script: submodule init → Go toolchain → `wireproxy.exe` build → stale `.res` cleanup → MSBuild `Release\|x64`. |
 | `third_party\wireproxy\` | Submodule | Git submodule pinned to upstream `windtf/wireproxy` tag `v1.1.3` (`31a9a34`). **Never copy or vendor its source files directly into `main`.** |

@@ -36,8 +36,8 @@ BEGIN
 END
 
 1 VERSIONINFO
- FILEVERSION 1,0,1,0
- PRODUCTVERSION 1,0,1,0
+ FILEVERSION 0,1,1,0
+ PRODUCTVERSION 0,1,1,0
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
 BEGIN
@@ -47,11 +47,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "OpenCode Launcher"
       VALUE "FileDescription", "OpenCode Launcher"
-      VALUE "FileVersion", "0.1.0.0"
+      VALUE "FileVersion", "0.1.1.0"
       VALUE "InternalName", "OpenCodeLauncher"
       VALUE "OriginalFilename", "OpenCodeLauncher.exe"
       VALUE "ProductName", "OpenCode Launcher"
-      VALUE "ProductVersion", "0.1.0.0"
+      VALUE "ProductVersion", "0.1.1.0"
       VALUE "LegalCopyright", "OpenCode Launcher"
     END
   END

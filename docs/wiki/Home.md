@@ -36,6 +36,8 @@ restarting the app.
   history all live in one folder. Copy the folder, keep your setup.
 * **Readable activity log** — a themed panel plus `log\latest.log`, with private
   keys, passwords and proxy credentials redacted.
+* **Clean stop** — Stop, closing the launcher, or OpenCode exiting itself runs
+  `opencode service restart` to clear any background OpenCode state.
 
 ## Quick start
 
