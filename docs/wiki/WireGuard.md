@@ -92,8 +92,9 @@ and is also stored in `settings.ini` so it survives a settings reset.
 A routed block is the prefix your provider actually routes to you. It enables
 address rotation. At runtime the launcher checks, in order:
 
-> **Heavily recommended:** use IPv6 routed blocks **wider than `/64`** (e.g.
-> `/48`, `/32`) and IPv4 blocks **wider than `/32`** (e.g. `/24`, `/16`). The
+> **Heavily recommended:** use IPv6 routed blocks **wider than `/64`** — a
+> **`/56` or broader prefix is highly recommended** (`/48` or `/32` is even
+> better) — and IPv4 blocks **wider than `/32`** (e.g. `/24`, `/16`). The
 > rotation mechanism re-rolls the address inside that prefix; `/64`-narrow IPv6
 > or `/32` IPv4 entries leave it no room to change IPs. This applies to
 > `opencode-block`, `PostUp` routes and any prefixes you add.

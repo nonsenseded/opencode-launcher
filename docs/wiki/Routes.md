@@ -54,9 +54,10 @@ needed.
 * If no config exists or the tunnel cannot be established, the launcher falls
   back to Cloudflare WARP for the same family.
 
-> **Rotation tip:** keep routed prefixes IPv6 **wider than `/64`** and IPv4
-> **wider than `/32`** — the IP rotating mechanism needs address space inside
-> the prefix to work with.
+> **Rotation tip:** keep routed prefixes IPv6 **wider than `/64`** — **`/56` or
+> broader is highly recommended** (`/48` or `/32` is even better) — and IPv4
+> **wider than `/32`**. The IP rotating mechanism needs address space inside the
+> prefix to work with.
 
 Everything about configs, importing, routed blocks and unique addressing is on
 the **[WireGuard](WireGuard.md)** page.

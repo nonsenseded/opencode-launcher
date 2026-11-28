@@ -5,9 +5,10 @@ URL for Desktop, environment variables for CLI). **Change IP** keeps that port
 and replaces only what listens behind it, so the app and its session survive.
 
 > **Heavily recommended:** for real rotation, any routed block you add should be
-> IPv6 **wider than `/64`** (e.g. `/48`, `/32`) and IPv4 **wider than `/32`**
-> (e.g. `/24`, `/16`). The mechanism re-rolls addresses inside the prefix;
-> narrower entries can only produce a Reconnect, not a new IP.
+> IPv6 **wider than `/64`** — **`/56` or broader is highly recommended** (`/48`
+> or `/32` is even better) — and IPv4 **wider than `/32`** (e.g. `/24`, `/16`).
+> The mechanism re-rolls addresses inside the prefix; narrower entries can only
+> produce a Reconnect, not a new IP.
 
 ## What happens per route
 

@@ -17,9 +17,10 @@ restarting the app.
 > GitLab wiki is only a pointer, so code and documentation stay in one place.
 
 > **IP rotation needs room.** When you add a routed block / `opencode-block`
-> prefix, use IPv6 prefixes **wider than `/64`** (for example `/48` or `/32`) and
-> IPv4 prefixes **wider than `/32`** (for example `/24` or `/16`). Narrower
-> prefixes leave no address space for **Change IP** or the 10-minute rotation.
+> prefix, use IPv6 prefixes **wider than `/64`** — **`/56` or broader is highly
+> recommended** (`/48` or `/32` is even better) — and IPv4 prefixes **wider than
+> `/32`** (for example `/24` or `/16`). Narrower prefixes leave no address space
+> for **Change IP** or the 10-minute rotation.
 
 ## Why use it
 

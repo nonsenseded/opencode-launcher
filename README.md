@@ -26,7 +26,7 @@ same time:
 
 * **App:** Portable single-exe Windows x64 Win32 C++17 dark-UI launcher (no installer, no kernel driver) for the official **OpenCode Desktop** and **OpenCode CLI** (auto-installs via `winget`/`npm` if missing).
 * **Routes:** Exposes one local HTTP proxy (`127.0.0.1`, LAN/`NO_PROXY` bypass, PAC server for Desktop) over **5 routes** — **WireGuard IPv6/IPv4** (embedded userspace [`wireproxy`](https://github.com/windtf/wireproxy) v1.1.3), **Cloudflare WARP IPv6/IPv4** (`warp-cli`), or **BYOP** (in-process HTTP/HTTPS/SOCKS4/SOCKS5 relay + list prober).
-* **Change IP:** Rebuilds only the tunnel/relay behind the same port (manual or every 10 min) so OpenCode never restarts. Give WireGuard routed blocks IPv6 > `/64` and IPv4 > `/32` (daily unique-IP tracking avoids repeats).
+* **Change IP:** Rebuilds only the tunnel/relay behind the same port (manual or every 10 min) so OpenCode never restarts. Give WireGuard routed blocks IPv6 > `/64` — **`/56` or broader is highly recommended** (`/48`/`/32` is even better) — and IPv4 > `/32` (daily unique-IP tracking avoids repeats).
 * **State & logs:** Portable folder (`settings.ini`, `wireguard\`, `runtime\`, `log\latest.log`). Async rotating logger with secret redaction, 15 s heartbeat, crash handlers, and `--self-test` (23 checks).
 * **Code & docs:** [`src/main.cpp`](src/main.cpp) (169 lines) includes **23 `.inc` fragments** in 8 groups (`core`, `logging`, `network`, `wireguard`, `byop`, `app`, `settings`, `ui`) as one translation unit ([`src/README.md`](src/README.md), [`AGENTS.md`](AGENTS.md)). Docs live in [`docs/wiki/`](docs/wiki/Home.md) (14 pages), [`docs/logging.md`](docs/logging.md), and [`docs/RECOMMENDATIONS.md`](docs/RECOMMENDATIONS.md).
 * **Build:** `build.bat` (VS C++17 / MSBuild) builds `third_party/wireproxy` (auto-downloading pinned Go if needed) and embeds it into `bin\x64\Release\OpenCodeLauncher.exe`.
@@ -82,9 +82,10 @@ so code and docs can be edited together.
 | [Building from Source](docs/wiki/Building-from-Source.md) | Visual Studio build, wireproxy git submodule |
 | [Credits and Disclaimer](docs/wiki/Credits-and-Disclaimer.md) | Attribution and warnings |
 
-> **IP rotation note:** give routed blocks IPv6 prefixes **wider than `/64`** and
-> IPv4 prefixes **wider than `/32`**. The rotating mechanism re-rolls the address
-> inside the prefix and needs room to work.
+> **IP rotation note:** give routed blocks IPv6 prefixes **wider than `/64`** —
+> a **`/56` or broader prefix is highly recommended** (`/48` or `/32` is even
+> better) — and IPv4 prefixes **wider than `/32`**. The rotating mechanism
+> re-rolls the address inside the prefix and needs room to work.
 
 Developer log reference: [docs/logging.md](docs/logging.md).
 

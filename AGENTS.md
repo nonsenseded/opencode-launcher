@@ -674,7 +674,8 @@ Do **not** break any of these:
     "no OpenCode code here", and "only third-party repo is wireproxy" must remain
     in README, `THIRD_PARTY_NOTICES.md` and
     `docs/wiki/Credits-and-Disclaimer.md`.
-12. **Rotation needs room:** routed prefixes must stay IPv6 **wider than `/64`**
+12. **Rotation needs room:** routed prefixes must stay IPv6 **wider than `/64`**,
+    with **`/56` or broader highly recommended** (`/48` or `/32` even better),
     and IPv4 **wider than `/32`**. Never suggest narrower blocks for rotation in
     code, templates, examples or docs.
 

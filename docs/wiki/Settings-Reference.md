@@ -80,6 +80,7 @@ or the block supplied during import. See
 [WireGuard → Routed blocks](WireGuard.md#routed-blocks).
 
 > **Heavily recommended:** these prefixes should be **wider than `/64` for IPv6**
+> — **`/56` or broader is highly recommended** (`/48` or `/32` is even better) —
 > and **wider than `/32` for IPv4**. The IP rotating mechanism re-rolls the
 > address inside the prefix; a narrower block leaves no room to rotate.
 
