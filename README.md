@@ -13,6 +13,16 @@ shown in a themed panel and written to `log\latest.log`.
 > `--self-test`. Treat it as a power-user tool: read the source, keep backups of
 > your WireGuard configs, and use it at your own risk.
 
+## TL;DR
+
+* **App:** Portable single-exe Windows x64 Win32 C++17 dark-UI launcher (no installer, no kernel driver) for the official **OpenCode Desktop** and **OpenCode CLI** (auto-installs via `winget`/`npm` if missing).
+* **Routes:** Exposes one local HTTP proxy (`127.0.0.1`, LAN/`NO_PROXY` bypass, PAC server for Desktop) over **5 routes** — **WireGuard IPv6/IPv4** (embedded userspace [`wireproxy`](https://github.com/windtf/wireproxy) v1.1.3), **Cloudflare WARP IPv6/IPv4** (`warp-cli`), or **BYOP** (in-process HTTP/HTTPS/SOCKS4/SOCKS5 relay + list prober).
+* **Change IP:** Rebuilds only the tunnel/relay behind the same port (manual or every 10 min) so OpenCode never restarts. Give WireGuard routed blocks IPv6 > `/64` and IPv4 > `/32` (daily unique-IP tracking avoids repeats).
+* **State & logs:** Portable folder (`settings.ini`, `wireguard\`, `runtime\`, `log\latest.log`). Async rotating logger with secret redaction, 15 s heartbeat, crash handlers, and `--self-test` (23 checks).
+* **Code & docs:** [`src/main.cpp`](src/main.cpp) (169 lines) includes **23 `.inc` fragments** in 8 groups (`core`, `logging`, `network`, `wireguard`, `byop`, `app`, `settings`, `ui`) as one translation unit ([`src/README.md`](src/README.md), [`AGENTS.md`](AGENTS.md)). Docs live in [`docs/wiki/`](docs/wiki/Home.md) (14 pages), [`docs/logging.md`](docs/logging.md), and [`docs/RECOMMENDATIONS.md`](docs/RECOMMENDATIONS.md).
+* **Build:** `build.bat` (VS C++17 / MSBuild) builds `third_party/wireproxy` (auto-downloading pinned Go if needed) and embeds it into `bin\x64\Release\OpenCodeLauncher.exe`.
+* **License & credits:** MIT. Fork of **0xharmony**'s source. **Not affiliated with OpenCode**, contains **no OpenCode code** (only third-party repo: `wireproxy`). Heavily vibecoded, unsigned alpha.
+
 ## Download
 
 **[Download the latest release →](https://gitlab.com/boredcommunity/opencode-launcher/-/releases)**
