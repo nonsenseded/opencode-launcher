@@ -1,6 +1,9 @@
 ﻿// OpenCode Launcher - compact Win32 launcher for OpenCode.
 //
-// Fork of OpencodeLimitless Desktop by harmonyxbt.
+// The desktop app is the fork. Its original source is the OpenCode CLI
+// launcher (opencode-by-harmonyxbt-source) by harmonyxbt; the intermediate
+// desktop port (opencode-by-harmonyxbt-desktop-source) is credited in the
+// README.
 //
 //   1. Find OpenCode in the selected mode: the desktop app (OpenCode.exe from
 //      the Electron build) or the terminal CLI (opencode.exe). If it is
@@ -195,7 +198,7 @@ static std::wstring g_wireGuardConfig;
 static std::wstring g_wireGuardSelection = L"random";
 static std::wstring g_wireGuardActiveConfig;
 static std::mutex g_wireGuardConfigMutex;
-// Optional routed IPv6 block (for example "2a0c:b641:f7c:1000::/56"). When set,
+// Optional routed IPv6 block (for example "2001:db8::/32"). When set,
 // every launch picks a fresh source address inside it and leaves the other
 // Interface Address entries (such as the transport /64) untouched. With
 // multiple configs, a block found in the config itself (Address/PostUp) wins.
@@ -4045,7 +4048,7 @@ static WireGuardConfigBlocks ReadWireGuardConfigBlocks(const std::wstring& raw,
         std::wstring trimmed = TrimSpaces(line);
 
         // Explicit directive, anywhere in the file:
-        //   # opencode-block = 2a0c:b641:f7c:1000::/56
+        //   # opencode-block = 2001:db8::/32
         // This is the authoritative override when a provider uses a route
         // command the generic parser does not understand.
         WireGuardBlock directive;
@@ -4070,7 +4073,7 @@ static WireGuardConfigBlocks ReadWireGuardConfigBlocks(const std::wstring& raw,
                          EqualsIgnoreCase(key, L"PostDown")) {
                     // Providers usually advertise the routed pool in a route
                     // command, for example:
-                    //   ip -6 route add unreachable 2a0c:b641:f7c:1000::/56
+                    //   ip -6 route add unreachable 2001:db8::/32
                     // Split multi-command lines and only inspect route
                     // commands, so "ip addr change ..." and iptables rules are
                     // not mistaken for a routed pool.
@@ -4208,7 +4211,7 @@ static bool PickWidestBlock(const std::vector<WireGuardBlock>& blocks,
 
 // Some providers (UnioHost) advertise the routed pool in a comment instead of
 // a PostUp route, for example:
-//   #   IPv6 : 2a0c:b641:f7c:1000::/56 (the whole block is yours)
+//   #   IPv6 : 2001:db8::/32 (the whole block is yours)
 // Only comment lines that mention a provider/block keyword are inspected, and
 // only rotatable prefixes are accepted, so example addresses elsewhere in the
 // file are ignored. This is used by the importer; normal startup still relies
@@ -4620,7 +4623,7 @@ static void WarnMissingWireGuardBlock(const std::wstring& config, bool ipv4,
     std::lock_guard<std::recursive_mutex> lock(g_settingsMutex);
     const std::wstring name = BaseName(config);
     const std::wstring example = ipv4 ? L"10.0.0.0/24"
-                                      : L"2a0c:b641:f7c:1000::/56";
+                                      : L"2001:db8::/32";
 
     EmitLog(std::wstring(L"! No routed ") + (ipv4 ? L"IPv4" : L"IPv6") +
             L" block advertised in " + name + L".");
@@ -4745,15 +4748,15 @@ static constexpr wchar_t kWireGuardReadme[] =
     L"\r\n"
     L"Each config may route a different IPv6 block. The launcher reads the\r\n"
     L"block from PostUp/PostDown route commands or a directive, for example:\r\n"
-    L"  PostUp = ip -6 route add unreachable 2a0c:b641:f7c:1000::/56\r\n"
-    L"  # opencode-block = 2a0c:b641:f7c:1000::/56\r\n"
+    L"  PostUp = ip -6 route add unreachable 2001:db8::/32\r\n"
+    L"  # opencode-block = 2001:db8::/32\r\n"
     L"\r\n"
     L"Use Config > + Import config... to paste a provider config (UnioHost,\r\n"
     L"Route64 or Custom). An Interface Address alone is only a hint.\r\n"
     L"\r\n"
     L"settings.ini:\r\n"
     L"  [wireguard]\r\n"
-    L"  select=random          ; or a file name such as uniohost_2.conf\r\n"
+    L"  select=random          ; or a file name such as config2.conf\r\n"
     L"  unique=true\r\n";
 
 // The config folder is created on first run. When it has no .conf files and
@@ -5888,7 +5891,8 @@ static std::wstring JsonStringValue(const std::wstring& json, const wchar_t* key
 // Asks ipinfo for the public IP currently in use (IPv4 or IPv6). It tries the
 // active local proxy first (the address OpenCode really uses) and falls back to
 // the native connection when the peer does not forward traffic.
-static bool FetchPublicIpInfo(bool ipv4, std::wstring& text)
+static bool FetchPublicIpInfo(bool ipv4, std::wstring& text,
+                              bool allowDirect = true)
 {
     text.clear();
 
@@ -5913,12 +5917,15 @@ static bool FetchPublicIpInfo(bool ipv4, std::wstring& text)
         EmitVerbose(L"> Public IP request: https://" + std::wstring(host) +
                     L"/json (direct).");
     }
-    if (!fetched) {
+    if (!fetched && allowDirect) {
         fetched = FetchHttpText(host, 443, L"/json", true,
                                 nullptr, body, 8000);
     }
     if (!fetched) {
-        EmitVerbose(L"! Public IP request failed.");
+        EmitVerbose(allowDirect
+                        ? L"! Public IP request failed."
+                        : L"! Public IP request through the active proxy failed; "
+                          L"the direct fallback is disabled for this route.");
         return false;
     }
 
@@ -5940,10 +5947,13 @@ static bool FetchPublicIpInfo(bool ipv4, std::wstring& text)
     return true;
 }
 
-// Bring-your-own-proxy can be either family; try IPv4 first, then IPv6.
-static bool FetchPublicIpAuto(std::wstring& text)
+// Bring-your-own-proxy can be either family; try IPv4 first, then IPv6. BYOP
+// passes allowDirect=false: a relay that cannot reach the internet must fail
+// the check instead of silently reporting the machine's own address.
+static bool FetchPublicIpAuto(std::wstring& text, bool allowDirect = true)
 {
-    return FetchPublicIpInfo(true, text) || FetchPublicIpInfo(false, text);
+    return FetchPublicIpInfo(true, text, allowDirect) ||
+           FetchPublicIpInfo(false, text, allowDirect);
 }
 
 static void DisconnectWarp()
@@ -6238,6 +6248,18 @@ static std::string Base64Encode(const std::string& input)
     return out;
 }
 
+// Bounds the handshake phase of a proxy connection. Without this, a proxy that
+// accepts TCP but never answers the CONNECT request would block a verification
+// worker forever and the launcher would stay on "Setting up..." for good.
+// Pass 0 to restore the default (no timeout) for the long-lived relay phase.
+static void SetSocketIoTimeout(SOCKET s, DWORD milliseconds)
+{
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char*)&milliseconds,
+               sizeof(milliseconds));
+    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char*)&milliseconds,
+               sizeof(milliseconds));
+}
+
 static bool SendAll(SOCKET s, const std::string& data)
 {
     size_t sent = 0;
@@ -6349,6 +6371,10 @@ static bool ConnectViaUpstream(const ProxyEndpoint& ep, const std::wstring& targ
     SOCKET s = INVALID_SOCKET;
     if (!ConnectTcp(ep.host, ep.port, s, timeoutMs))
         return false;
+
+    // Every read/write in the proxy handshake is bounded. A dead or silent
+    // upstream then fails verification instead of hanging the launcher.
+    SetSocketIoTimeout(s, (DWORD)(timeoutMs > 0 ? timeoutMs : 8000));
 
     std::string scheme = WideToUtf8(ep.scheme);
     std::string hostA = WideToUtf8(targetHost);
@@ -6531,6 +6557,9 @@ static bool ConnectViaUpstream(const ProxyEndpoint& ep, const std::wstring& targ
         closesocket(s);
         return false;
     }
+    // The handshake is done; relayed traffic may idle for as long as the app
+    // needs, so clear the handshake timeout.
+    SetSocketIoTimeout(s, 0);
     out = s;
     return true;
 }
@@ -6649,11 +6678,16 @@ static bool ParseAbsoluteUri(const std::wstring& uri, std::wstring& host,
 
 static void HandleByopClient(SOCKET client)
 {
+    // A client that opens the relay port but never sends a request must not
+    // leak a thread forever.
+    SetSocketIoTimeout(client, 15000);
+
     std::string header;
     if (!RecvUntil(client, "\r\n\r\n", header, 65536)) {
         closesocket(client);
         return;
     }
+    SetSocketIoTimeout(client, 0);
 
     size_t eol = header.find("\r\n");
     std::string firstLine = header.substr(0, eol == std::string::npos ? header.size() : eol);
@@ -7009,12 +7043,16 @@ static bool PickByopUpstream(const std::wstring& exclude, std::wstring& chosen)
     std::mutex foundMutex;
     std::wstring foundUrl;
 
+    // Hard cap for the whole probe. Together with the per-socket handshake
+    // timeout this guarantees that setup cannot sit on "Setting up..." forever.
+    const ULONGLONG probeDeadline = GetTickCount64() + 30000;
+
     size_t workers = 16;
     std::vector<std::thread> threads;
     threads.reserve(workers);
     for (size_t w = 0; w < workers; ++w) {
         threads.emplace_back([&]() {
-            while (!found.load()) {
+            while (!found.load() && GetTickCount64() < probeDeadline) {
                 size_t index = next.fetch_add(1);
                 if (index >= candidates.size())
                     break;
@@ -7033,7 +7071,10 @@ static bool PickByopUpstream(const std::wstring& exclude, std::wstring& chosen)
         thread.join();
 
     if (foundUrl.empty()) {
-        EmitLog(L"x None of the tested proxies accepted a CONNECT tunnel.");
+        EmitLog(GetTickCount64() >= probeDeadline
+                    ? L"x The proxy test timed out; none of the tested proxies "
+                      L"accepted a CONNECT tunnel in 30 seconds."
+                    : L"x None of the tested proxies accepted a CONNECT tunnel.");
         return false;
     }
 
@@ -7059,22 +7100,52 @@ static bool SetupByop(std::wstring& proxyHostPort)
         return false;
     }
 
+    // Verify real HTTPS egress through the relay before launching the app. A
+    // proxy that only accepts CONNECT but carries no traffic would otherwise
+    // launch OpenCode into a permanently stuck "Initializing" window. One
+    // alternate upstream is tried before giving up.
     std::wstring ip;
-    if (FetchPublicIpAuto(ip))
-        EmitLog(L"+ BYOP egress: " + ip);
-    else
-        EmitLog(L"! Could not verify egress through the BYOP relay yet.");
+    if (!FetchPublicIpAuto(ip, false)) {
+        EmitLog(L"! The selected upstream cannot carry traffic through the relay; "
+                L"trying another...");
+        std::wstring next;
+        if (!PickByopUpstream(GetByopCurrent(), next)) {
+            EmitLog(L"x The BYOP relay could not reach the internet.");
+            return false;
+        }
+        SetByopCurrent(next);
+        EmitLog(L"+ BYOP upstream changed to: " + next);
+        ip.clear();
+        if (!FetchPublicIpAuto(ip, false)) {
+            EmitLog(L"x The BYOP relay could not reach the internet through the "
+                    L"new upstream either.");
+            return false;
+        }
+    }
+    EmitLog(L"+ BYOP egress: " + ip);
     return true;
 }
 
 static bool ChangeByopUpstream()
 {
-    std::wstring chosen;
-    if (!PickByopUpstream(GetByopCurrent(), chosen))
-        return false;
-    SetByopCurrent(chosen);
-    EmitLog(L"+ BYOP upstream changed to: " + chosen);
-    return true;
+    // Verify through the running relay, not just with a bare CONNECT: a dead
+    // upstream must not be reported as a successful Change IP.
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        std::wstring chosen;
+        if (!PickByopUpstream(GetByopCurrent(), chosen))
+            return false;
+        SetByopCurrent(chosen);
+
+        std::wstring ip;
+        if (FetchPublicIpAuto(ip, false)) {
+            EmitLog(L"+ BYOP upstream changed to: " + chosen);
+            EmitLog(L"+ BYOP egress: " + ip);
+            return true;
+        }
+        EmitLog(L"! The new upstream cannot carry traffic; trying another...");
+    }
+    EmitLog(L"x No BYOP upstream could carry traffic through the relay.");
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -8294,6 +8365,11 @@ static void AbortPipelineAfterAppFailure()
     EmitBusy(false);
 }
 
+// Defined with the other settings helpers below. RunPipeline persists the mode
+// that actually launched, so reopening the launcher restores that choice even
+// when the user did not touch the mode button.
+static void SaveSettings();
+
 static void RunPipeline()
 {
     LOG_MODULE(L"pipeline");
@@ -8447,7 +8523,7 @@ static void RunPipeline()
     std::wstring publicIp;
     EmitVerbose(std::wstring(L"> Reading the public IP through ") +
                 (active == kRouteByop ? L"the BYOP relay" : L"the active tunnel") + L"...");
-    bool haveIp = active == kRouteByop ? FetchPublicIpAuto(publicIp)
+    bool haveIp = active == kRouteByop ? FetchPublicIpAuto(publicIp, false)
                                        : FetchPublicIpInfo(RouteIsIpv4(active), publicIp);
     if (haveIp) {
         EmitIp(publicIp);
@@ -8471,6 +8547,8 @@ static void RunPipeline()
         if (LaunchCliApp(cli)) {
             LogPhaseMark(L"run");
             EmitStatus(L"Running.");
+            // Remember the mode that really launched, not just the last toggle.
+            SaveSettings();
             EmitVerbose(L"+ Launcher pipeline finished.");
         }
         else {
@@ -8506,6 +8584,8 @@ static void RunPipeline()
     if (LaunchDesktopApp(oc)) {
         LogPhaseMark(L"run");
         EmitStatus(L"Running.");
+        // Remember the mode that really launched, not just the last toggle.
+        SaveSettings();
         EmitVerbose(L"+ Launcher pipeline finished.");
     }
     else {
@@ -8687,6 +8767,34 @@ static void LoadSettings()
               (g_noProxyExtra.empty() ? std::wstring(L"(none)") : g_noProxyExtra) + L".");
     if (!fromFile)
         LOG_DEBUG(L"All settings came from built-in defaults.");
+}
+
+// The saved mode must describe the app that was really used. A stale app=cli
+// from an older build should not override a desktop app that is already running
+// (for example one started from the Start menu), and Desktop is the default when
+// the CLI is not installed at all.
+static void ReconcileSavedAppMode()
+{
+    if (!g_cliMode.load())
+        return;
+
+    const std::wstring desktop = DetectOpenCodeDesktop();
+    const std::wstring cli = DetectOpenCodeCli();
+    DWORD desktopPid = 0;
+    const bool desktopRunning = !desktop.empty() &&
+                                FindRunningDesktopApp(desktop, &desktopPid);
+    const bool cliMissing = cli.empty();
+
+    if (!desktopRunning && !(cliMissing && !desktop.empty()))
+        return;
+
+    g_cliMode.store(false);
+    SaveSettings();
+    EmitLog(desktopRunning
+                ? L"> App mode: OpenCode Desktop is already running; "
+                  L"the saved mode is now Desktop."
+                : L"> App mode: the CLI is not installed; "
+                  L"falling back to OpenCode Desktop.");
 }
 
 // ---------------------------------------------------------------------------
@@ -9457,7 +9565,7 @@ static void ChangeIpNow()
 
     EmitVerbose(L"+ Tunnel/relay rebuilt successfully; refreshing the public IP.");
     std::wstring publicIp;
-    bool haveIp = route == kRouteByop ? FetchPublicIpAuto(publicIp)
+    bool haveIp = route == kRouteByop ? FetchPublicIpAuto(publicIp, false)
                                       : FetchPublicIpInfo(RouteIsIpv4(route), publicIp);
     if (haveIp) {
         EmitIp(publicIp);
@@ -10064,11 +10172,10 @@ static const wchar_t* ImportProviderName(ImportProvider provider)
 
 static const wchar_t* ImportProviderPrefix(ImportProvider provider)
 {
-    switch (provider) {
-    case ImportProvider::UnioHost: return L"uniohost_";
-    case ImportProvider::Route64:  return L"route64_";
-    default:                       return L"custom_";
-    }
+    // Every provider uses the same numbered convention: config1.conf,
+    // config2.conf, ... The provider only affects block detection.
+    (void)provider;
+    return L"config";
 }
 
 static ImportProvider ImportProviderFromIndex(int index)
@@ -10159,7 +10266,7 @@ static void UpdateImportHint(HWND hwnd, ImportProvider provider)
         break;
     case ImportProvider::Route64:
         hint = L"Route64: paste the dedicated /56 block above, for example "
-               L"2a11:6c7:3007:3400::/56.";
+               L"2001:db8::/32.";
         break;
     default:
         hint = L"Custom: paste the whole config and its routed block. "
@@ -11747,6 +11854,7 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
     LoadSettings();
     ResolveLogging();
     MigrateLegacyBlockState();
+    ReconcileSavedAppMode();
     // Local file scan only: make the panel show the real app path immediately
     // instead of "Auto-detect" until the first Start.
     {

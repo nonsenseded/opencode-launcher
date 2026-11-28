@@ -5,10 +5,11 @@ app** (Electron) and the **terminal CLI**. It starts the selected app behind a
 local proxy and gives you five routes, a live **Change IP** button that never
 restarts the app, and a scrollable activity log that is also written to disk.
 
-This project is a fork of **OpencodeLimitless Desktop** by **harmonyxbt**
-(`opencode-by-harmonyxbt-desktop-source`, itself a port of
-`opencode-by-harmonyxbt-source`). The original tunnel plumbing and launcher
-layout come from that project; see [Original source](#original-source).
+The **desktop app** is the fork. Its **original source is the OpenCode CLI
+launcher** by **harmonyxbt** (`opencode-by-harmonyxbt-source`); the intermediate
+desktop port (`opencode-by-harmonyxbt-desktop-source`) is the direct base of
+this launcher. The original tunnel plumbing and panel layout come from that
+work; see [Original source](#original-source).
 
 ```
 +------------------------------------------------------------------+
@@ -57,23 +58,29 @@ The rightmost toolbar button switches between the two OpenCode front ends:
 The mode can only be changed while idle; the button is disabled during setup or
 while the app is running. The choice is saved as `[general] app=desktop|cli`
 and restored on the next launch, together with the cached
-`[general] cliPath`. Desktop-only checks (already-running app, PAC server) are
+`[general] cliPath`. A successful launch writes the mode that actually ran, so
+reopening the launcher shows the same app even if the mode button was never
+touched. `desktop` is the default when the key is missing, and the launcher also
+falls back to Desktop when the saved CLI is not installed or a desktop instance
+is already running. Desktop-only checks (already-running app, PAC server) are
 skipped in CLI mode.
 
 ## Original source
 
 This fork would not exist without the original project:
 
-* **Original desktop launcher:** `opencode-by-harmonyxbt-desktop-source`
-  (window name **OpencodeLimitless Desktop**) by **harmonyxbt**.
-* **Original CLI launcher:** `opencode-by-harmonyxbt-source`, which the desktop
-  launcher was ported from.
+* **Original source (the CLI app):** `opencode-by-harmonyxbt-source` by
+  **harmonyxbt** (window name **OpencodeLimitless**). This is the upstream
+  project the desktop app was forked from.
+* **Intermediate desktop fork:** `opencode-by-harmonyxbt-desktop-source`
+  (window name **OpencodeLimitless Desktop**), the direct base of this
+  launcher.
 
 The WireGuard config normalisation, userspace `wireproxy` integration, WARP
 fallback, service-version alignment, and the general launcher panel layout are
-derived from that work. This fork adds the route picker, Change IP, BYOP relay,
-family-aware WireGuard support, unique-address bookkeeping, and the dark UI
-updates.
+derived from that work. This fork adds the route picker, desktop/CLI mode
+switch, Change IP with automatic rotation, BYOP relay, family-aware WireGuard
+support, unique-address bookkeeping, and the dark UI updates.
 
 ## Routes
 
@@ -99,10 +106,10 @@ executable:
 
 ```text
 wireguard\
-  uniohost_1.conf
-  uniohost_2.conf
-  route64_1.conf
-  route64_2.conf
+  config1.conf
+  config2.conf
+  config3.conf
+  config4.conf
   ...
 ```
 
@@ -125,7 +132,7 @@ without restarting the app (see
 
 The picker is a themed popup like the route picker; the list is read from the
 folder each time it opens, so new files appear without restarting. Each entry
-shows its detected routed block (for example `2a0c:b641:f7c:1000::/56`) in a
+shows its detected routed block (for example `2001:db8::/32`) in a
 dimmed column to the right of the file name. Files that still contain a
 `PASTE_...` placeholder are marked `(template)` and skipped by random selection
 while a real config exists.
@@ -148,8 +155,8 @@ Choose a provider:
   loads a config file into the paste box; for Custom the loaded file name is
   also used as the default config name.
 
-The file name defaults to `uniohost_N.conf`, `route64_N.conf` or
-`custom_N.conf`, where `N` is the next free number. Edit it in the dialog before
+The file name defaults to `config1.conf`, `config2.conf`, ... where `N` is the
+next free number, regardless of the selected provider. Edit it in the dialog before
 importing. The importer writes the config into the `wireguard` folder, asking
 before overwriting an existing file, saves the block to `[wireguard.blocks]`,
 and selects the imported config.
@@ -160,7 +167,7 @@ The block is detected in this order:
 2. a `PostUp`/`PostDown` route (the same parser used at runtime);
 3. a provider comment on a line that mentions IPv6, the provider name, a
    routed block, a subnet or a pool — for example UnioHost's
-   `#   IPv6 : 2a0c:b641:f7c:1000::/56`;
+   `#   IPv6 : 2001:db8::/32`;
 4. a broad scan of the whole config text, including comments, bare lines,
    unknown keys and `PreUp`/`PreDown`/`PostUp`/`PostDown` scripts. Known
    WireGuard values such as `AllowedIPs`, `DNS`, keys and `Endpoint` are
@@ -179,7 +186,7 @@ Each config can route a different prefix. The launcher reads the routed block
 from that config's own `PostUp`/`PostDown` route commands, for example:
 
 ```ini
-PostUp = ip -6 route add unreachable 2a0c:b641:f7c:1000::/56
+PostUp = ip -6 route add unreachable 2001:db8::/32
 ```
 
 The runtime `PostUp`/`PostDown` parser requires the prefix to contain one of the
@@ -191,23 +198,23 @@ routed pool. The widest matching prefix wins (a `/56` wins over a `/64` or
 
 ```ini
 [wireguard.blocks]
-uniohost_1.conf=2a0c:b641:f7c:1000::/56
-uniohost_2.conf=2a0c:b641:f7c:1100::/56
-route64_1.conf=2a11:6c7:3007:3400::/56
-route64_2.conf=2a11:6c7:3007:8d00::/56
+config1.conf=2001:db8::/32
+config2.conf=2001:db8:1::/48
+config3.conf=2001:db8:2::/48
+config4.conf=2001:db8:3::/48
 ```
 
-so `uniohost_1.conf` and `uniohost_2.conf` rotate inside their own `/56`
+so `config1.conf` and `config2.conf` rotate inside their own routed prefix
 instead of a shared `[wireguard] randomize` value. `randomize` remains a
-fallback for configs that do not carry a block. The same applies to the
-Route64 configs: their dedicated `/56` is stored even though each Interface
-`Address` is only a `/64` and lies outside that block.
+fallback for configs that do not carry a block. The same applies when a provider
+gives each config a dedicated block: it is stored even though the Interface
+`Address` is only a `/64` and lies outside that prefix.
 
 If a provider uses a route command the parser does not understand, add an
 explicit directive to that config:
 
 ```ini
-# opencode-block = 2a0c:b641:f7c:1000::/56
+# opencode-block = 2001:db8::/32
 ```
 
 `opencode-pool`, `routed-block` and `wireguard-block` are accepted as aliases.
@@ -223,7 +230,7 @@ randomize=PASTE_YOUR_ROUTED_PREFIX
 ```
 
 Replace the placeholder with the prefix your provider actually routes (for
-example `2a0c:b641:f7c:1000::/56`), or add the `# opencode-block` line above.
+example `2001:db8::/32`), or add the `# opencode-block` line above.
 The placeholder is removed automatically once every config has a real block.
 With a single config the detected block is also mirrored to `randomize` for
 compatibility with the old layout.
@@ -462,25 +469,26 @@ verbose=true
 
 [wireguard]
 select=random
-; randomize=2a0c:b641:f7c:1000::/56   ; optional manual fallback
+; randomize=2001:db8::/32   ; optional manual fallback
 ; randomize=PASTE_YOUR_ROUTED_PREFIX ; written when no block was detected
 
 [wireguard.blocks]
-uniohost_1.conf=2a0c:b641:f7c:1000::/56
-uniohost_2.conf=2a0c:b641:f7c:1100::/56
-route64_1.conf=2a11:6c7:3007:3400::/56
-route64_2.conf=2a11:6c7:3007:8d00::/56
+config1.conf=2001:db8::/32
+config2.conf=2001:db8:1::/48
+config3.conf=2001:db8:2::/48
+config4.conf=2001:db8:3::/48
 
 [byop]
 proxy=
 list=https://raw.githubusercontent.com/proxifly/free-proxy-list/main/proxies/all/data.txt
 ```
 
-`app` accepts `desktop` (default) or `cli` and is written when the toolbar
-button changes mode. `cliPath` caches the last detected CLI executable.
+`app` accepts `desktop` (default) or `cli`. It is written when the toolbar
+button changes mode and again after a successful launch, so it always matches
+the app that actually ran. `cliPath` caches the last detected CLI executable.
 
 `select` accepts `random` (default) or a file name in the `wireguard` folder,
-such as `uniohost_2.conf`. It is written automatically when you pick a config in
+such as `config2.conf`. It is written automatically when you pick a config in
 the UI.
 
 `[wireguard.blocks]` is written automatically from each config's
@@ -524,9 +532,17 @@ are saved with the next settings update for the selected mode.
   upstream is used and verified.
 * With `proxy` empty, the list at `[byop] list` is downloaded, shuffled, and up
   to 160 candidates are tested in parallel; the first that accepts a `CONNECT`
-  tunnel wins.
+  tunnel wins. Each handshake is bounded (socket timeouts plus a 30-second probe
+  cap), so a silent proxy cannot leave the launcher stuck on `Setting up...`.
 * Supported schemes: `http`, `https` (treated as a plain HTTP `CONNECT` proxy),
   `socks5` (with optional username/password) and `socks4`.
+
+After the relay starts, the launcher verifies real HTTPS egress **through the
+relay** (the direct fallback is disabled for BYOP). If the chosen upstream only
+accepts `CONNECT` but carries no traffic, one alternate upstream is tried. Setup
+then fails with a clear log line instead of launching OpenCode into a
+permanently stuck `Initializing` window. **Change IP** verifies the replacement
+upstream the same way.
 
 The local relay keeps its port for the whole session, which is what makes
 **Change IP** possible without restarting the app.
@@ -539,7 +555,7 @@ The routed block is detected from the active config in this order:
 2. a route prefix in `PostUp`/`PostDown` such as:
 
    ```ini
-   PostUp = ip -6 route add unreachable 2a0c:b641:f7c:1000::/56
+   PostUp = ip -6 route add unreachable 2001:db8::/32
    ```
 
    The prefix must contain one of the config's Interface `Address` entries;
@@ -559,7 +575,7 @@ address as-is, and adds the `randomize=PASTE_YOUR_ROUTED_PREFIX` placeholder to
 For IPv6 the generated address is placed first in the `Address` list, which
 makes it the source address for all tunnel traffic. Every other `Address` entry
 is left untouched, so a transport address such as
-`2a0c:b641:f7d:119::2/64` keeps working.
+`2001:db8:119::2/64` keeps working.
 
 For IPv4 the generated address replaces the config address inside the same
 subnet and is placed first for the same reason.
