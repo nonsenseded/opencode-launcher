@@ -713,6 +713,14 @@ Edit the Markdown files in `docs\wiki\` in the same merge request as the code
 change. The GitLab wiki is only a pointer and must not be edited separately.
 Keep `README.md`'s link table in sync when pages are added or renamed.
 
+### Remotes (push to both)
+
+`origin` fetches from GitLab and has two push URLs: GitLab and GitHub. Always
+use `git push origin <ref>` so both repositories stay in sync. The separate
+`github` remote exists only for one-off maintenance (for example deleting an old
+tag). Both repositories are private unless the maintainer explicitly says
+otherwise.
+
 ### Release Checklist
 
 1. Bump the version in **both** places:
@@ -727,7 +735,8 @@ Keep `README.md`'s link table in sync when pages are added or renamed.
 3. Run `bin\x64\Release\OpenCodeLauncher.exe --self-test` and verify all 23
    checks pass (exit code 0).
 4. Compute SHA-256 of `bin\x64\Release\OpenCodeLauncher.exe` for release notes.
-5. Commit, tag (`vX.Y.Z`), and push `main` + tag.
+5. Commit, tag (`vX.Y.Z`), and push `main` + tag with `git push origin ...` so
+   GitLab and GitHub both receive them.
 6. Create the GitLab release for the tag, upload `OpenCodeLauncher.exe` to the
    package registry (generic package `opencode-launcher/<version>`), and add it
    as a release asset link. GitLab generates source archives for the tag; they
