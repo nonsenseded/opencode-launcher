@@ -17,16 +17,25 @@ set "WIREPROXY_VERSION=v1.1.3"
 
 if not exist "%WIREPROXY_SRC%\go.mod" (
   echo.
-  echo [1/3] Initialising the wireproxy submodule...
-  git -C "%ROOT%." submodule update --init --recursive third_party\wireproxy
-  if errorlevel 1 (
-    echo.
-    echo [ERROR] Could not initialise the wireproxy submodule.
-    echo Run this from the repository root:
-    echo   git submodule update --init --recursive
-    echo.
-    if /i not "%~1"=="/nopause" pause
-    exit /b 1
+  if exist "%ROOT%.git" (
+    echo [1/3] Initialising the wireproxy submodule...
+    git -C "%ROOT%." submodule update --init --recursive third_party\wireproxy
+  )
+  if not exist "%WIREPROXY_SRC%\go.mod" (
+    echo [1/3] Fetching wireproxy v1.1.3...
+    if exist "%WIREPROXY_SRC%" rmdir /s /q "%WIREPROXY_SRC%"
+    git clone --depth 1 --branch v1.1.3 https://github.com/windtf/wireproxy.git "%WIREPROXY_SRC%"
+    if errorlevel 1 (
+      echo.
+      echo [ERROR] Could not fetch the wireproxy source.
+      echo Clone it manually with:
+      echo   git clone --branch v1.1.3 https://github.com/windtf/wireproxy.git third_party\wireproxy
+      echo Or drop a prebuilt binary at:
+      echo   %WIREPROXY_OUT%
+      echo.
+      if /i not "%~1"=="/nopause" pause
+      exit /b 1
+    )
   )
 )
 
