@@ -12,7 +12,6 @@ REM is needed. Otherwise wireproxy is built from the source checkout in
 REM third_party\wireproxy (Go is downloaded once if it is missing).
 REM ---------------------------------------------------------------------------
 set "WIREPROXY_SRC=%ROOT%third_party\wireproxy"
-if not exist "%WIREPROXY_SRC%\go.mod" if exist "%ROOT%..\opencode-by-harmonyxbt-source\third_party\wireproxy\go.mod" set "WIREPROXY_SRC=%ROOT%..\opencode-by-harmonyxbt-source\third_party\wireproxy"
 set "WIREPROXY_OUT=%ROOT%bin\wireproxy\wireproxy.exe"
 set "WIREPROXY_VERSION=v1.1.3"
 
@@ -73,9 +72,10 @@ if not exist "%WIREPROXY_SRC%\go.mod" (
   echo.
   echo [ERROR] WireProxy source is missing:
   echo   %WIREPROXY_SRC%
-  echo Clone it with:
+  echo The source is vendored at third_party\wireproxy; restore it from the
+  echo repository, or fetch upstream with:
   echo   git clone https://github.com/windtf/wireproxy.git third_party\wireproxy
-  echo Or drop a prebuilt binary at:
+  echo Alternatively, drop a prebuilt binary at:
   echo   %WIREPROXY_OUT%
   echo.
   if /i not "%~1"=="/nopause" pause
@@ -139,7 +139,11 @@ REM Force the resource compiler to re-run so the freshly built wireproxy.exe
 REM (and not a stale .res) is embedded into the launcher.
 if exist "%ROOT%obj\x64\Release\resources.res" del /q "%ROOT%obj\x64\Release\resources.res" >nul 2>nul
 
-"%MSBUILD%" "%ROOT%OpenCodeLauncher.vcxproj" /m /p:Configuration=Release /p:Platform=x64 /v:minimal
+set "TOOLSET_ARG="
+echo "%MSBUILD%" | findstr /i "\\2022\\" >nul
+if not errorlevel 1 set "TOOLSET_ARG=/p:PlatformToolset=v143"
+
+"%MSBUILD%" "%ROOT%OpenCodeLauncher.vcxproj" /m /p:Configuration=Release /p:Platform=x64 %TOOLSET_ARG% /v:minimal
 if errorlevel 1 (
   echo.
   echo [ERROR] Build failed.

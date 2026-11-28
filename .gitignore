@@ -3,9 +3,18 @@
 /bin/x64/
 *.pdb
 
-# Local runtime state
+# Optional local tool downloads (Go toolchain, etc.)
+/tools/
+third_party/**/.git/
+
+# Local runtime state and user WireGuard configs (contain private keys)
 /runtime/
 /log/
+/wireguard/
+wireguard.conf
+wg.conf
+wireguard-used-64.txt
+wireguard-used-ip.txt
 *.ini
 *.log
 

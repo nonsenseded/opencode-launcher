@@ -73,7 +73,7 @@ Exactly the old shape: `YYYY-MM-DD HH:MM:SS.mmm` + two spaces + the original tex
 
 ```
 2026-11-27 14:02:11.220  > Log reached 10 MB; rotating.
-2026-11-27 14:02:11.226  > Log rotated to C:\opencode launcher\log\launcher-20261127-140211.log.
+2026-11-27 14:02:11.226  > Log rotated to C:\OpenCodeLauncher\log\launcher-20261127-140211.log.
 2026-11-27 14:05:40.010  ! Activity log is not writable (error 5); falling back to the panel. Retrying every 30 s.
 2026-11-27 14:06:10.014  + Activity log is writable again.
 ```
@@ -121,8 +121,8 @@ same local ports, so the log shows a switch instead of a new run:
 2026-11-27T15:40:01.790+07:00 [INFO ] > [s=b5237f] [tid=2136] [launcher.EmitStatus] [run=r1] Status: Applying WireGuard config...
 2026-11-27T15:40:01.792+07:00 [INFO ] > [s=b5237f] [tid=10320] [launcher.ApplyWireGuardConfigNow] [run=r1] Applying WireGuard config: config2.conf (OpenCode stays open)...
 2026-11-27T15:40:01.792+07:00 [DEBUG] ~ [s=b5237f] [tid=10320] [launcher.ApplyWireGuardConfigNow] [run=r1] Config switch: route=WireGuard IPv6, ports=56617/56618, previous=config1.conf.
-2026-11-27T15:40:01.793+07:00 [INFO ] > [s=b5237f] [tid=10320] [launcher.SetupWireGuard] [run=r1] Using WireGuard config: C:\opencode launcher\wireguard\config2.conf
-2026-11-27T15:40:30.150+07:00 [INFO ] + [s=b5237f] [tid=10320] [launcher.ApplyWireGuardConfigNow] [run=r1] WireGuard config applied; public IP: 2001:448a:5040:d3ef:846f:8a8b:9b6f:ae46  ·  Kediri, ID
+2026-11-27T15:40:01.793+07:00 [INFO ] > [s=b5237f] [tid=10320] [launcher.SetupWireGuard] [run=r1] Using WireGuard config: C:\OpenCodeLauncher\wireguard\config2.conf
+2026-11-27T15:40:30.150+07:00 [INFO ] + [s=b5237f] [tid=10320] [launcher.ApplyWireGuardConfigNow] [run=r1] WireGuard config applied; public IP: 2001:db8:0:4a12:846f:8a8b:9b6f:ae46  ·  Example City, XX
 2026-11-27T15:40:30.150+07:00 [INFO ] > [s=b5237f] [tid=10320] [launcher.EmitStatus] [run=r1] Status: Running.
 ```
 
@@ -155,7 +155,7 @@ not running, while busy, and while the route/config popup is open.
 
 ```
 2026-11-27T16:47:34.396+07:00 [INFO ] > [s=9ac280] [tid=5840] [launcher.wWinMain] App mode: OpenCode Desktop
-2026-11-27T16:48:20.865+07:00 [INFO ] > [s=9ac280] [tid=10368] [launcher.SaveSettings] [run=r1] Settings saved to C:\launcher-test\settings.ini: app=cli; route=wireguard-ipv6; verbose=true; select=config2.conf; BYOP=list.
+2026-11-27T16:48:20.865+07:00 [INFO ] > [s=9ac280] [tid=10368] [launcher.SaveSettings] [run=r1] Settings saved to C:\OpenCodeLauncher\settings.ini: app=cli; route=wireguard-ipv6; verbose=true; select=config2.conf; BYOP=list.
 2026-11-27T16:48:20.865+07:00 [INFO ] > [s=9ac280] [tid=10368] [launcher.OnToggleAppMode] [run=r1] App mode: OpenCode CLI (terminal).
 2026-11-27T16:48:20.865+07:00 [INFO ] > [s=9ac280] [tid=10368] [launcher.OnToggleAppMode] [run=r1] Status: App: OpenCode CLI selected. Press Start to launch it.
 ```
@@ -215,7 +215,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 
 ```
 2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode Launcher
-2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode Desktop with five routes: Cloudflare IPv4/IPv6, WireGuard IPv4/IPv6, BYOP.
+2026-11-27T13:36:20.001+07:00 [INFO ] - [s=8c1d42] [tid=1204] [launcher.wWinMain] OpenCode with five routes: Cloudflare IPv4/IPv6, WireGuard IPv4/IPv6, BYOP.
 2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Launcher version: 1.0.1.0; build: Nov 28 2026 09:00:00; runtime: MSVC C++ (1952).
 2026-11-27T13:36:20.014+07:00 [INFO ] > [s=8c1d42] [tid=1204] [session.LogSessionHeader] Operating system: 10.0 build 26100; architecture: x64; uptime: 2 m 14.220 s.
 2026-11-27T13:36:20.014+07:00 [DEBUG] ~ [s=8c1d42] [tid=1204] [session.LogSessionHeader] Adapter: Ethernet; IPv4 addresses=1, IPv6 addresses=1, gateways=1, DNS servers=2.
@@ -237,7 +237,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 2026-11-27T13:36:37.090+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.CheckDesktopAppState] [run=r1] Desktop process ended; waiting for it to restart...
 2026-11-27T13:36:38.300+07:00 [INFO ] + [s=8c1d42] [tid=1204] [launcher.AdoptRestartedDesktop] [run=r1] OpenCode Desktop restarted (update); the proxy stays up.
 2026-11-27T13:36:38.301+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.AdoptRestartedDesktop] [run=r1] Desktop restarted itself (PID 16210); keeping the tunnel and the PAC server up.
-2026-11-27T13:37:00.000+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.WndProc] [run=r1] Close requested: busy=no, desktop=running.
+2026-11-27T13:37:00.000+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.WndProc] [run=r1] Close requested: busy=no, app=desktop running.
 2026-11-27T13:37:02.000+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.WndProc] [run=r1] Close confirmed by the user.
 2026-11-27T13:37:02.010+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.WndProc] [run=r1] Launcher closing; cleaning up...
 2026-11-27T13:37:02.120+07:00 [DEBUG] ~ [s=8c1d42] [tid=1204] [launcher.WndProc] [run=r1] Cleanup: wireproxy stop finished in 106 ms; running=no.
@@ -246,7 +246,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] Total runtime: 42.139 s; reason: launcher closed.
 2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] Phases: preflight=102 ms, prepare=1200 ms, spawn=2904 ms, run=16006 ms, cleanup=130 ms.
 2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] Lines: written=214, warnings=0, errors=0, dropped=0.
-2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] Log file: C:\opencode launcher\log\latest.log (48211 bytes).
+2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] Log file: C:\OpenCodeLauncher\log\latest.log (48211 bytes).
 2026-11-27T13:37:02.140+07:00 [INFO ] > [s=8c1d42] [tid=1204] [launcher.LogFinalSummary] [run=r1] ===== End of session =====
 ```
 
@@ -255,7 +255,7 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 ```
 2026-11-27T09:12:01.000+07:00 [INFO ] > [s=11aa03] [tid=884] [launcher.ResolveLogging] Log level: file=DEBUG (source: default (DEBUG)); panel=INFO (source: default (INFO)); format=structured.
 2026-11-27T09:12:04.100+07:00 [INFO ] > [s=11aa03] [tid=884] [launcher.OnStart] Run r1 started.
-2026-11-27T09:12:04.110+07:00 [INFO ] > [s=11aa03] [tid=3300] [pipeline.RunPipeline] [run=r1] Using WireGuard config: C:\opencode launcher\wireguard\config1.conf
+2026-11-27T09:12:04.110+07:00 [INFO ] > [s=11aa03] [tid=3300] [pipeline.RunPipeline] [run=r1] Using WireGuard config: C:\OpenCodeLauncher\wireguard\config1.conf
 2026-11-27T09:12:04.111+07:00 [ERROR] x [s=11aa03] [tid=3300] [pipeline.SetupWireGuard] [run=r1] The WireGuard config still contains placeholders.
 2026-11-27T09:12:04.111+07:00 [ERROR] x [s=11aa03] [tid=3300] [pipeline.SetupWireGuard] [run=r1] Failure category: config. Action: abort. User status: "Setup stopped: no route could be established."
 2026-11-27T09:12:04.112+07:00 [DEBUG] ~ [s=11aa03] [tid=3300] [pipeline.RunPipeline] [run=r1] [op=op-1] end RunPipeline (op-1) after 12 ms
@@ -267,11 +267,11 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 
 ```
 2026-11-27T10:02:00.000+07:00 [INFO ] > [s=77c1e0] [tid=4412] [pipeline.RunPipeline] [run=r1] Waiting for the WireGuard handshake...
-2026-11-27T10:02:00.100+07:00 [DEBUG] ~ [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake poll 1/75: tx=180, rx=0, elapsed=100 ms, endpoint=194.28.99.217:51027.
-2026-11-27T10:02:00.400+07:00 [DEBUG] ~ [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake poll 2/75: tx=180, rx=0, elapsed=400 ms, endpoint=194.28.99.217:51027.
+2026-11-27T10:02:00.100+07:00 [DEBUG] ~ [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake poll 1/75: tx=180, rx=0, elapsed=100 ms, endpoint=198.51.100.10:51820.
+2026-11-27T10:02:00.400+07:00 [DEBUG] ~ [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake poll 2/75: tx=180, rx=0, elapsed=400 ms, endpoint=198.51.100.10:51820.
 2026-11-27T10:02:15.100+07:00 [WARN ] ! [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake polling stopped after 75 attempt(s).
 2026-11-27T10:02:15.100+07:00 [WARN ] ! [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake traffic: sent 180 bytes, received 0 bytes.
-2026-11-27T10:02:15.101+07:00 [ERROR] x [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake timeout diagnostic: attempts=75, elapsed=15.100 s, tx=180, rx=0, endpoint=194.28.99.217:51027, proxy_port=11953, health_port=11954, wireproxy_pid=5140, wireproxy_alive=yes, local_time=2026-11-27T10:02:15.101+07:00.
+2026-11-27T10:02:15.101+07:00 [ERROR] x [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] Handshake timeout diagnostic: attempts=75, elapsed=15.100 s, tx=180, rx=0, endpoint=198.51.100.10:51820, proxy_port=11953, health_port=11954, wireproxy_pid=5140, wireproxy_alive=yes, local_time=2026-11-27T10:02:15.101+07:00.
 2026-11-27T10:02:15.102+07:00 [ERROR] x [s=77c1e0] [tid=4412] [pipeline.StartWireGuardProxyOnce] [run=r1] [wireproxy:err] 2026/11/27 10:02:15 failed to handshake: timeout
 2026-11-27T10:02:15.200+07:00 [INFO ] > [s=77c1e0] [tid=4412] [launcher.StartWorker] [run=r1] Run r1 finished: Setup stopped: no route could be established. (exit 0).
 ```
@@ -300,11 +300,11 @@ and `Status: OpenCode CLI exited. Press Start to launch it again.`
 
 ```
 2026-11-27T12:22:10.000+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.OnStart] Run r1 started.
-2026-11-27T12:22:10.100+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Close requested: busy=yes, desktop=stopped.
+2026-11-27T12:22:10.100+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Close requested: busy=yes, app=desktop stopped.
 2026-11-27T12:22:13.400+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Close confirmed by the user.
 2026-11-27T12:22:13.400+07:00 [DEBUG] ~ [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Close confirmation accepted; running the full cleanup path.
 2026-11-27T12:22:13.401+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Launcher closing; cleaning up...
-2026-11-27T12:22:13.402+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Cleanup state: desktop not running; wireproxy running; BYOP relay stopped; managed WARP off.
+2026-11-27T12:22:13.402+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Cleanup state: app=desktop not running; wireproxy running; BYOP relay stopped; managed WARP off.
 2026-11-27T12:22:13.510+07:00 [INFO ] + [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] wireproxy stopped.
 2026-11-27T12:22:13.512+07:00 [DEBUG] ~ [s=9f3a10] [tid=6670] [launcher.WndProc] [run=r1] Cleanup verified: no owned process, listening port or generated file remains.
 2026-11-27T12:22:13.513+07:00 [INFO ] > [s=9f3a10] [tid=6670] [launcher.LogFinalSummary] [run=r1] Total runtime: 3.513 s; reason: launcher closed.

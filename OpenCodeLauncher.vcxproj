@@ -106,7 +106,6 @@
   <ItemGroup>
     <None Include="README.md" />
     <None Include="build.bat" />
-    <None Include="src\resources.rc" />
     <None Include="src\OpenCodeLauncher.manifest" />
   </ItemGroup>
 

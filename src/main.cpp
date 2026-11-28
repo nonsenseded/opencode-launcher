@@ -108,8 +108,7 @@
 #define ID_CONFIG    1006
 #define ID_APP_MODE  1007
 
-// Embedded merged console font (see src/resources.rc).
-#define IDR_CONSOLE_FONT 101
+// Embedded wireproxy binary (see src/resources.rc).
 #define IDR_WIREPROXY 102
 
 #define LAUNCHER_WIDEN2(x) L##x
@@ -4728,7 +4727,8 @@ static bool FindWireGuardBlock(bool ipv4, WireGuardBlock& block)
 static constexpr wchar_t kWireGuardConfigTemplate[] =
     L"[Interface]\r\n"
     L"# Paste your whole IPv6-only WireGuard config here, then save this file.\r\n"
-    L"# Keep the prefix you own: the app randomises inside it (/64, /96, ...).\r\n"
+    L"# To rotate addresses, include your provider's PostUp route or add:\r\n"
+    L"# opencode-block = 2001:db8::/32\r\n"
     L"PrivateKey = PASTE_YOUR_PRIVATE_KEY\r\n"
     L"Address = PASTE_YOUR_IPV6_ADDRESS/64\r\n"
     L"DNS = 2606:4700:4700::1111\r\n"
@@ -4756,8 +4756,7 @@ static constexpr wchar_t kWireGuardReadme[] =
     L"\r\n"
     L"settings.ini:\r\n"
     L"  [wireguard]\r\n"
-    L"  select=random          ; or a file name such as config2.conf\r\n"
-    L"  unique=true\r\n";
+    L"  select=random          ; or a file name such as config2.conf\r\n";
 
 // The config folder is created on first run. When it has no .conf files and
 // there is no legacy single-file config, an editable template is left behind.
@@ -11848,6 +11847,8 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
             SetForegroundWindow(existing);
         }
         CloseHandle(singleInstance);
+        CoUninitialize();
+        WSACleanup();
         return 0;
     }
 
@@ -11914,7 +11915,9 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
         if (g_markFont) DeleteObject(g_markFont);
         DeleteObject(g_bgBrush);
         DeleteObject(g_borderBrush);
+        if (singleInstance) CloseHandle(singleInstance);
         CoUninitialize();
+        WSACleanup();
         return 1;
     }
 
@@ -12033,7 +12036,9 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
         LogShutdown();
     }
 
+    if (singleInstance) CloseHandle(singleInstance);
     CoUninitialize();
+    WSACleanup();
     return (int)msg.wParam;
 }
 
