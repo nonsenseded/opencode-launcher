@@ -46,6 +46,20 @@ static DWORD ReadBackgroundServicePid();
 static void LogBackgroundServiceState(const wchar_t* phase);
 static ProcessCleanupResult StopOpenCodeBackgroundService();
 
+static void LogCleanupSummary(const ProcessCleanupResult& cleanup)
+{
+    if (cleanup.survived > 0) {
+        EmitLog(L"x Cleanup summary: " + std::to_wstring(cleanup.terminated) +
+                L" process(es) terminated, " +
+                std::to_wstring(cleanup.survived) +
+                L" still running. See the survivor lines above.");
+    }
+    else {
+        EmitLog(L"+ Cleanup summary: " + std::to_wstring(cleanup.terminated) +
+                L" process(es) terminated, 0 still running.");
+    }
+}
+
 static ProcessCleanupResult StopDesktopApp(bool graceful)
 {
     ProcessCleanupResult cleanup;
@@ -125,17 +139,7 @@ static ProcessCleanupResult StopDesktopApp(bool graceful)
             L" stopped and its job object closed.");
 
     cleanup.Add(StopOpenCodeBackgroundService());
-
-    if (cleanup.survived > 0) {
-        EmitLog(L"x Cleanup summary: " + std::to_wstring(cleanup.terminated) +
-                L" process(es) terminated, " +
-                std::to_wstring(cleanup.survived) +
-                L" still running. See the survivor lines above.");
-    }
-    else {
-        EmitLog(L"+ Cleanup summary: " + std::to_wstring(cleanup.terminated) +
-                L" process(es) terminated, 0 still running.");
-    }
+    LogCleanupSummary(cleanup);
     return cleanup;
 }
 

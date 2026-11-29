@@ -53,9 +53,10 @@ published executable if you want to compare builds.
 
 | Path | Purpose |
 | --- | --- |
-| `src\main.cpp` | The launcher: UI, routes, relay, settings, logging |
+| `src\main.cpp` | Orchestrator that includes the 23 functional `src\*.inc` fragments (see `src\README.md`) |
+| `src\*.inc` | Functional fragments: core, logging, network, WireGuard, BYOP, app, settings, UI |
 | `src\resources.rc` | Embedded wireproxy binary, import dialog, version info |
-| `src\resource_ids.h` | Dialog/control IDs shared with `main.cpp` |
+| `src\resource_ids.h` | Dialog/control IDs shared between `src\main.cpp` / `src\*.inc` and `src\resources.rc` |
 | `src\OpenCodeLauncher.manifest` | Windows compatibility manifest |
 | `OpenCodeLauncher.vcxproj` | Release/Debug x64 project |
 | `build.bat` | Build entry point; handles wireproxy |

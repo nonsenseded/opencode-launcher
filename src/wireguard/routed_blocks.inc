@@ -1535,9 +1535,9 @@ static bool FetchPublicIpInfo(bool ipv4, std::wstring& text,
     std::wstring city = JsonStringValue(body, L"city");
     std::wstring country = JsonStringValue(body, L"country");
     if (!city.empty() && !country.empty())
-        text += L"  Â·  " + city + L", " + country;
+        text += L"  \u00B7  " + city + L", " + country;
     else if (!country.empty())
-        text += L"  Â·  " + country;
+        text += L"  \u00B7  " + country;
     EmitVerbose(L"+ Public IP response: " + text + L".");
     return true;
 }

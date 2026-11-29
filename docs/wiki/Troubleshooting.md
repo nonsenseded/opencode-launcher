@@ -79,5 +79,5 @@ Do **not** share your WireGuard configs: they contain private keys. The log
 redacts keys and proxy credentials, but check it before posting.
 
 > Reminder: this project is heavily vibecoded. Expect rough edges, and prefer
-> building from source or reviewing the relevant `main.cpp` function before
+> building from source or reviewing the relevant `src\*.inc` fragment before
 > relying on it in a critical workflow.

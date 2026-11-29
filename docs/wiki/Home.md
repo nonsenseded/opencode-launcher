@@ -13,8 +13,9 @@ restarting the app.
 > source before trusting it with credentials, keep backups of your WireGuard
 > configs, and don't rely on it for anything critical.
 
-> **These docs live in the repository** at `docs/wiki/`. Edit them there — the
-> GitLab wiki is only a pointer, so code and documentation stay in one place.
+> **These docs live in the repository** at `docs/wiki/`. Edit them there — both
+> the GitLab and GitHub wikis mirror these pages, so code and documentation stay
+> in one place.
 
 > **IP rotation needs room.** When you add a routed block / `opencode-block`
 > prefix, use IPv6 prefixes **wider than `/64`** — **`/56` or broader is highly

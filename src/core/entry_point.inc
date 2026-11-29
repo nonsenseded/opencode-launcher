@@ -227,11 +227,6 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int)
     DeleteObject(g_borderBrush);
     if (g_icon) DestroyIcon(g_icon);
 
-    if (!g_logShutdown.load()) {
-        LogFinalSummary(L"message loop exited", (int)msg.wParam);
-        LogShutdown();
-    }
-
     if (singleInstance) CloseHandle(singleInstance);
     CoUninitialize();
     WSACleanup();

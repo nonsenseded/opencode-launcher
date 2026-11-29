@@ -342,10 +342,31 @@ static std::wstring ProcessDisplayName(const ProcessTreeEntry& entry)
     return text;
 }
 
+static std::wstring FlattenSingleLine(const std::wstring& text)
+{
+    std::wstring out;
+    out.reserve(text.size());
+    for (size_t i = 0; i < text.size(); ++i) {
+        const wchar_t c = text[i];
+        if (c == L'\r') {
+            if (i + 1 < text.size() && text[i + 1] == L'\n')
+                ++i;
+            out += L"\\n";
+        }
+        else if (c == L'\n') {
+            out += L"\\n";
+        }
+        else {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
 static std::wstring ProcessCommandText(const ProcessTreeEntry& entry)
 {
     if (!entry.commandLine.empty())
-        return L"command: " + entry.commandLine;
+        return L"command: " + FlattenSingleLine(entry.commandLine);
     if (!entry.path.empty())
         return L"image: " + entry.path + L" (command line unavailable)";
     return L"(command line unavailable)";

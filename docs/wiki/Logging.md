@@ -80,7 +80,7 @@ to the panel and retries every 30 seconds.
 The repository contains `docs\logging.md`, with the complete key schema,
 function-to-line map, sample sessions and the self-test contract:
 
-[docs/logging.md on GitHub](https://gitlab.com/boredcommunity/opencode-launcher/-/blob/main/docs/logging.md)
+[docs/logging.md (GitLab)](https://gitlab.com/boredcommunity/opencode-launcher/-/blob/main/docs/logging.md) · [docs/logging.md (GitHub)](https://github.com/nonsenseded/opencode-launcher/blob/main/docs/logging.md)
 
 ## Self-test
 

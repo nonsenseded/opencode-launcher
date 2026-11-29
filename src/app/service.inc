@@ -557,14 +557,31 @@ static void CheckDesktopAppState()
         // The CLI has no embedded browser and never restarts itself; once the
         // terminal command exits, the run is over.
         const DWORD appPid = g_appPid;
+        const DWORD servicePid = ReadBackgroundServicePid();
         DWORD code = 0;
         GetExitCodeProcess(g_appProcess, &code);
         CloseHandle(g_appProcess);
         g_appProcess = nullptr;
 
+        ProcessCleanupResult cleanup;
+        LogBackgroundServiceState(L"before stop");
         if (appPid)
-            KillProcessTree(appPid, true, L"OpenCode CLI");
+            cleanup.Add(KillProcessTree(appPid, true, L"OpenCode CLI"));
+        if (servicePid && servicePid != appPid && IsProcessAlive(servicePid)) {
+            EmitLog(L"> The background service PID is outside the app tree; "
+                    L"terminating it separately.");
+            cleanup.Add(KillProcessTree(servicePid, true,
+                                        L"OpenCode background service"));
+        }
         if (g_appJob) {
+            if (TerminateJobObject(g_appJob, 0)) {
+                EmitLog(L"+ Terminated the app job object; any remaining job "
+                        L"processes were killed.");
+            }
+            else {
+                EmitLog(L"! TerminateJobObject failed (error " +
+                        std::to_wstring(GetLastError()) + L").");
+            }
             CloseHandle(g_appJob);
             g_appJob = nullptr;
         }
@@ -575,7 +592,8 @@ static void CheckDesktopAppState()
         }
         g_appRunning.store(false);
         StopPacServer();
-        StopOpenCodeBackgroundService();
+        cleanup.Add(StopOpenCodeBackgroundService());
+        LogCleanupSummary(cleanup);
 
         std::wstring line = L"[OpenCode CLI exited";
         if (code)
@@ -612,14 +630,31 @@ static void CheckDesktopAppState()
     g_appRestartDeadline = 0;
 
     const DWORD appPid = g_appPid;
+    const DWORD servicePid = ReadBackgroundServicePid();
     DWORD code = 0;
     GetExitCodeProcess(g_appProcess, &code);
     CloseHandle(g_appProcess);
     g_appProcess = nullptr;
 
+    ProcessCleanupResult cleanup;
+    LogBackgroundServiceState(L"before stop");
     if (appPid)
-        KillProcessTree(appPid, true, L"OpenCode Desktop");
+        cleanup.Add(KillProcessTree(appPid, true, L"OpenCode Desktop"));
+    if (servicePid && servicePid != appPid && IsProcessAlive(servicePid)) {
+        EmitLog(L"> The background service PID is outside the app tree; "
+                L"terminating it separately.");
+        cleanup.Add(KillProcessTree(servicePid, true,
+                                    L"OpenCode background service"));
+    }
     if (g_appJob) {
+        if (TerminateJobObject(g_appJob, 0)) {
+            EmitLog(L"+ Terminated the app job object; any remaining job "
+                    L"processes were killed.");
+        }
+        else {
+            EmitLog(L"! TerminateJobObject failed (error " +
+                    std::to_wstring(GetLastError()) + L").");
+        }
         CloseHandle(g_appJob);
         g_appJob = nullptr;
     }
@@ -633,7 +668,8 @@ static void CheckDesktopAppState()
     g_appRunning.store(false);
 
     StopPacServer();
-    StopOpenCodeBackgroundService();
+    cleanup.Add(StopOpenCodeBackgroundService());
+    LogCleanupSummary(cleanup);
     if (!exitedPath.empty())
         RestoreDesktopCliVersion(exitedPath);
 
