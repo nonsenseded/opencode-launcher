@@ -48,6 +48,7 @@ struct TrackedAppProcess
 {
     DWORD pid = 0;
     std::wstring image;
+    std::wstring commandLine;
 };
 
 static std::vector<TrackedAppProcess> g_trackedAppProcesses;
@@ -91,8 +92,7 @@ static void TrackAppProcessTree()
             }
         }
         if (!known) {
-            EmitLog(L"> Child process started: " + ProcessDisplayName(entry) +
-                    L" | " + ProcessCommandText(entry));
+            EmitLog(L"> Child process started: " + ProcessTreeLine(entry));
         }
     }
 
@@ -106,13 +106,18 @@ static void TrackAppProcessTree()
         }
         if (!present) {
             EmitLog(L"+ Child process exited: " + tracked.image + L" (PID " +
-                    std::to_wstring(tracked.pid) + L").");
+                    std::to_wstring(tracked.pid) + L") | " +
+                    (tracked.commandLine.empty()
+                         ? std::wstring(L"(command line unavailable)")
+                         : L"command: " + FlattenSingleLine(tracked.commandLine)) +
+                    L".");
         }
     }
 
     g_trackedAppProcesses.clear();
     for (const auto& entry : tree)
-        g_trackedAppProcesses.push_back({entry.pid, entry.image});
+        g_trackedAppProcesses.push_back({entry.pid, entry.image,
+                                         entry.commandLine});
 }
 
 static void LogHeartbeatTick()

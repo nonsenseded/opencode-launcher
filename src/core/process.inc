@@ -372,6 +372,14 @@ static std::wstring ProcessCommandText(const ProcessTreeEntry& entry)
     return L"(command line unavailable)";
 }
 
+// One-line identity for a process: image, PID, parent PID and full start
+// command. Used by both the live child tracker and the close/termination log so
+// the same process is described the same way in both places.
+static std::wstring ProcessTreeLine(const ProcessTreeEntry& entry)
+{
+    return ProcessDisplayName(entry) + L" | " + ProcessCommandText(entry);
+}
+
 static void LogProcessTree(const wchar_t* label, DWORD rootPid, bool includeRoot,
                            const std::vector<ProcessTreeEntry>& tree)
 {
@@ -390,7 +398,7 @@ static void LogProcessTree(const wchar_t* label, DWORD rootPid, bool includeRoot
         const int depth = includeRoot ? entry.depth
                                       : (entry.depth > 0 ? entry.depth - 1 : 0);
         EmitLog(L"    " + std::wstring((size_t)depth * 2, L' ') + L"- " +
-                ProcessDisplayName(entry) + L" | " + ProcessCommandText(entry));
+                ProcessTreeLine(entry));
     }
 }
 
@@ -443,7 +451,8 @@ static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
             const ProcessTreeEntry& entry = *it;
 
             if (!IsProcessAlive(entry.pid)) {
-                EmitLog(L"+ " + ProcessDisplayName(entry) + L" already exited.");
+                EmitLog(L"+ Child process already exited: " +
+                        ProcessTreeLine(entry) + L".");
                 continue;
             }
 
@@ -452,7 +461,7 @@ static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
                 FALSE, entry.pid);
             if (!process) {
                 const DWORD error = GetLastError();
-                EmitLog(L"! Could not open " + ProcessDisplayName(entry) +
+                EmitLog(L"! Could not open child process " + ProcessTreeLine(entry) +
                         L" for termination (error " + std::to_wstring(error) +
                         L"); process is still running.");
                 continue;
@@ -469,12 +478,13 @@ static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
                                code == STILL_ACTIVE;
             if (!alive) {
                 if (terminated) {
-                    EmitLog(L"+ Terminated " + ProcessDisplayName(entry) +
-                            L"; verified gone.");
+                    EmitLog(L"+ Child process terminated: " +
+                            ProcessTreeLine(entry) + L"; verified gone.");
                 }
                 else {
-                    EmitLog(L"+ " + ProcessDisplayName(entry) +
-                            L" exited before termination completed.");
+                    EmitLog(L"+ Child process already exited: " +
+                            ProcessTreeLine(entry) +
+                            L" before termination completed.");
                 }
                 if (std::find(terminatedPids.begin(), terminatedPids.end(),
                               entry.pid) == terminatedPids.end()) {
@@ -482,10 +492,9 @@ static ProcessCleanupResult KillProcessTree(DWORD rootPid, bool includeRoot,
                 }
             }
             else {
-                EmitLog(L"! Failed to terminate " + ProcessDisplayName(entry) +
-                        L" (TerminateProcess error " +
-                        std::to_wstring(terminateError) +
-                        L"); process is still running.");
+                EmitLog(L"! Child process still running after terminate attempt: " +
+                        ProcessTreeLine(entry) + L" (TerminateProcess error " +
+                        std::to_wstring(terminateError) + L").");
             }
 
             CloseHandle(process);
